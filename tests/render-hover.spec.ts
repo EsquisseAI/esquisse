@@ -1,0 +1,120 @@
+import {expect,test,type Page} from '@playwright/test'
+
+async function setup(page:Page){
+  await page.context().route('**/api/studio/image?*',route=>route.fulfill({path:'public/studies/portrait.webp',contentType:'image/webp'}))
+  await page.addInitScript(()=>{
+    for(const id of ['one','two']){
+      localStorage.setItem('esquisse.gallery.v1.'+id,JSON.stringify({id,model:'Muse Image 2.0',prompt:'Portrait '+id,
+        quote:{id,modelId:'muse-image-2.0',fileFormat:'webp',format:'1:1',currency:'USD',totalCents:0},createdAt:new Date(id==='one'?1000:2000).toISOString(),
+        simulated:true,chargedCents:0,width:512,height:512}))
+    }
+  })
+  await page.goto('/image')
+  const cards=page.locator('.result-gallery .tile')
+  await expect(cards).toHaveCount(2)
+  return cards
+}
+
+test('clean hover, favorite, copy, download, reference and video handoff',async({page,context},info)=>{
+  await context.grantPermissions(['clipboard-write','clipboard-read'])
+  await page.setViewportSize({width:790,height:900})
+  const cards=await setup(page)
+  const tile=cards.first()
+  const rail=tile.locator('.render-rail')
+  const name=await tile.locator('img').getAttribute('alt')
+  await expect(tile.locator('.tile-caption')).toHaveCount(0)
+  await expect(rail).toHaveCSS('opacity','0')
+  const bounds=await tile.boundingBox()
+  await tile.hover()
+  await expect(rail).toHaveCSS('opacity','1')
+  await expect(cards.last().locator('.render-rail')).toHaveCSS('opacity','0')
+  expect(await tile.boundingBox()).toEqual(bounds)
+  await tile.screenshot({path:info.outputPath('hover.png')})
+  await tile.getByRole('button',{name:'Copy prompt'}).click()
+  await expect(page.getByRole('status').filter({hasText:'Prompt copied'})).toBeVisible()
+  expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe(name)
+  const download=page.waitForEvent('download')
+  await tile.getByRole('link',{name:'Download WEBP'}).click()
+  await download
+  await tile.getByRole('button',{name:'Add to favorites'}).click()
+  await expect(tile.getByRole('button',{name:'Remove from favorites'})).toBeEnabled()
+  await page.locator('#prompt').fill('Keep this prompt')
+  await tile.hover()
+  await tile.getByRole('button',{name:'Reference',exact:true}).click()
+  await expect(page.locator('.attached-refs img')).toHaveCount(1)
+  await expect(page.locator('#prompt')).toHaveValue('Keep this prompt')
+  await expect(tile.getByRole('button',{name:'Attached'})).toBeDisabled()
+  const next=context.waitForEvent('page')
+  await tile.getByRole('link',{name:'Animate'}).click()
+  const video=await next
+  await expect(video.getByRole('button',{name:'Frames',exact:true})).toHaveAttribute('aria-pressed','true')
+  await expect(video.locator('.vc-frame img')).toHaveCount(1)
+  await video.close()
+  await page.reload()
+  await tile.hover()
+  await tile.getByRole('button',{name:'Remove from favorites'}).click()
+  await expect(tile.getByRole('button',{name:'Add to favorites'})).toBeEnabled()
+  await page.mouse.move(2,2)
+  await expect(rail).toHaveCSS('opacity','0')
+  await tile.locator('.tile-open').focus()
+  await page.keyboard.press('Tab')
+  await expect(rail).toHaveCSS('opacity','1')
+})
+
+test('batch selection, overflow and reuse settings',async({page})=>{
+  const cards=await setup(page)
+  for(const card of await cards.all()){
+    await card.hover()
+    await card.getByRole('checkbox').check()
+  }
+  await page.getByRole('button',{name:'Use as references · 2'}).click()
+  await expect(page.locator('.attached-refs img')).toHaveCount(2)
+  const card=cards.first()
+  await card.hover()
+  await card.getByRole('button',{name:'More actions'}).click()
+  const popup=page.locator('.render-popover:popover-open')
+  await expect(popup).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(popup).toHaveCount(0)
+  await card.getByRole('button',{name:'More actions'}).click()
+  await popup.getByRole('button',{name:'Reuse settings'}).click()
+  await expect(page.locator('#prompt')).toHaveValue(await card.locator('img').getAttribute('alt')??'')
+})
+
+test('wide and tiny cards keep the prompt in details and all actions reachable',async({page},info)=>{
+  await page.setViewportSize({width:1920,height:1000})
+  const cards=await setup(page)
+  const first=cards.first()
+  await first.hover()
+  await expect(first.locator('.render-rail')).toHaveCSS('opacity','1')
+  await expect(first.getByRole('button',{name:'Reuse settings'})).toBeVisible()
+  await first.screenshot({path:info.outputPath('wide.png')})
+  await first.locator('.tile-open').click()
+  await expect(page.getByRole('dialog')).toContainText('Portrait two')
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({width:390,height:844})
+  await page.getByRole('button',{name:'View',exact:true}).click()
+  await page.getByRole('slider',{name:/Card size/}).press('Home')
+  await page.keyboard.press('Escape')
+  await first.hover()
+  await first.getByRole('button',{name:'More actions'}).click()
+  const popup=page.locator('.render-popover:popover-open')
+  await expect(popup.getByRole('link',{name:'Download WEBP'})).toBeInViewport({ratio:1})
+  await popup.getByRole('button',{name:'View details'}).click()
+  await expect(page.getByRole('dialog')).toContainText('Portrait two')
+})
+
+test.describe('touch',()=>{
+  test.use({hasTouch:true,viewport:{width:360,height:800}})
+  test('small tiles expose actions without hover',async({page},info)=>{
+    const cards=await setup(page)
+    await cards.first().getByRole('button',{name:'More actions'}).tap()
+    const popup=page.locator('.render-popover:popover-open')
+    await expect(popup.getByRole('button',{name:'Reference',exact:true})).toBeInViewport({ratio:1})
+    await expect(popup.getByRole('link',{name:'Animate'})).toBeInViewport({ratio:1})
+    await page.screenshot({path:info.outputPath('touch.png')})
+    await popup.getByRole('button',{name:'Reference',exact:true}).tap()
+    await expect(page.locator('.attached-refs img')).toHaveCount(1)
+    await expect(popup).toHaveCount(0)
+  })
+})

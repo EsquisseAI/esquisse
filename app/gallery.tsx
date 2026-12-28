@@ -2,7 +2,7 @@
 import { useCopy } from './i18n'
 
 import { Money } from './display-currency'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { examplePrompt, type Receipt } from '../lib/types'
 
 export type GalleryItem = { id: string; title: string; image: string; prompt: string; receipt?: Receipt }
@@ -28,15 +28,14 @@ function modelLabel(receipt: Receipt) {
   return receipt.model
 }
 
-export function GalleryCard({ item, open, onDownload }: { item: GalleryItem; open: () => void; onDownload?: (id:string) => void }) {
+export function GalleryCard({ item, open, children }: { item: GalleryItem; open: () => void; children?:ReactNode }) {
   const ui=useCopy()
-  const downloadLabel = 'Download ' + (item.receipt?.quote.fileFormat ?? 'png').toUpperCase()
   return <article className="tile">
     <button className="tile-open" onClick={open} aria-label={'Open ' + item.title}>
       <img src={item.image} alt={item.title} width={item.receipt?.width} height={item.receipt?.height} loading="lazy" />
-      <span className="tile-caption"><small>{item.receipt ? modelLabel(item.receipt) : ui("Visual study")}</small><strong>{item.title}</strong></span>
+      {!item.receipt && <span className="tile-caption"><small>{ui("Visual study")}</small><strong>{item.title}</strong></span>}
     </button>
-    {item.receipt && <a className="tile-download" aria-label={downloadLabel} title={downloadLabel} href={asset('image', item.id, true)} onClick={() => onDownload?.(item.id)} download>↓</a>}
+    {children}
   </article>
 }
 

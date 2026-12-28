@@ -4,6 +4,8 @@ import {formatSize} from './image-formats'
 import {outputSize} from './image-settings'
 import {museModel, museSupplier, viaToAPIs} from './studio-image-models'
 import {submitToAPIsMuse} from './toapis-muse'
+import {canonicalMentions} from './image-mentions'
+import {museSize} from './muse-size'
 import type {MuseMeter} from './muse-costs'
 import type {Quote} from './types'
 import {walletFor} from './studio-wallet'
@@ -29,10 +31,11 @@ export function museUnavailable(userId:string|null) {
 export async function submitMuse(quote:Quote,prompt:string,refs:{mimeType:string;data:string}[],userId:string,meter:MuseMeter) {
   const size = formatSize(museModel.id,quote.format)
   if (!size || !quote.settings || quote.api || quote.supplier!==museSupplier || museUnavailable(userId)) throw new Error('Invalid Muse request')
-  if(quote.wallet!==walletFor(userId))throw Error('Studio mode changed')
+  const pixels=museSize(quote.settings.exactSize)
+  if(!quote.trialCredits && quote.wallet!==walletFor(userId))throw Error('Studio mode changed')
   if(quote.wallet && quote.wallet!=='live') {
     const settings=quote.settings
-    const [width,height]=outputSize(size==='reference'?[1024,1024]:size,settings.resolution)
+    const [width,height]=pixels?[pixels.width,pixels.height]:outputSize(size==='reference'?[1024,1024]:size,settings.resolution)
     const source=await demoSource(refs.length?Buffer.from(refs[0].data,'base64'):undefined,false)
     const variations=[]
     for(let i=0;i<settings.count;i++){
@@ -47,8 +50,8 @@ export async function submitMuse(quote:Quote,prompt:string,refs:{mimeType:string
     method:'POST', redirect:'error', signal:AbortSignal.timeout(600_000),
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.META_MODEL_API_KEY!.trim()},
     body:JSON.stringify({
-      model:museModel.id, prompt, n:quote.settings.count, output_format:'png',
-      size:size==='reference'?'auto':outputSize(size,quote.settings.resolution).join('x'),
+      model:museModel.id, prompt:canonicalMentions(prompt), n:quote.settings.count, output_format:'png',
+      size:quote.settings.exactSize ?? (size==='reference'?'auto':outputSize(size,quote.settings.resolution).join('x')),
       safety_identifier:createHash('sha256').update('esquisse:'+userId).digest('hex'),
       ...(refs.length ? {images:refs.map(ref=>({image_url:'data:'+ref.mimeType+';base64,'+ref.data}))} : {})
     })

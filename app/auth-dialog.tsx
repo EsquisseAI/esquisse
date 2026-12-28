@@ -4,7 +4,7 @@ import { useCopy } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { authClient } from '../lib/auth-client'
 
-export function AuthDialog({close,create=false,returnTo}: {close: () => void;create?:boolean;returnTo?:string}) {
+export function AuthDialog({close,create=false,returnTo,onEmailSubmit}: {close: () => void;create?:boolean;returnTo?:string;onEmailSubmit?:(email:string)=>void}) {
   const ui=useCopy()
   const dialog = useRef<HTMLDialogElement>(null)
   const [signup, setSignup] = useState(create)
@@ -18,13 +18,13 @@ export function AuthDialog({close,create=false,returnTo}: {close: () => void;cre
     dialog.current?.showModal()
     fetch('/api/auth/providers').then(r => r.json()).then(p => {setGoogle(p.google===true);setMail(p.mail===true)}).catch(() => {})
   }, [])
-  async function submit(action: () => Promise<{error: {message?:string} | null}>, redirect = false) {
+  async function submit(action: () => Promise<{error: {message?:string} | null;data?:unknown}>, redirect = false) {
     if (busy) return
     setBusy(true); setError('')
     try {
       const result = await action()
       if (result.error) setError(result.error.message || 'Unable to continue. Please try again.')
-      else if (!redirect && (forgot || (signup&&mail)))setSent(true)
+      else if (!redirect && (forgot || (signup && (mail || (result.data as {token?:string|null}|null)?.token===null))))setSent(true)
       else if (!redirect) { close(); window.location.reload() }
     } catch { setError('Could not reach the account service. Please try again.') }
     finally { setBusy(false) }
@@ -45,7 +45,8 @@ export function AuthDialog({close,create=false,returnTo}: {close: () => void;cre
         e.preventDefault()
         const data = new FormData(e.currentTarget)
         const email = String(data.get('email')).trim(), password = String(data.get('password'))
-        const callbackURL=location.origin+location.pathname
+        if(!forgot)onEmailSubmit?.(email.toLowerCase())
+        const callbackURL=location.origin+(onEmailSubmit && returnTo ? returnTo : location.pathname)
         void submit(() => forgot?authClient.requestPasswordReset({email,redirectTo:location.origin+'/reset-password'}):
           signup ? authClient.signUp.email({email, password,callbackURL,name:String(data.get('name')).trim()}) : authClient.signIn.email({email, password,callbackURL}))
       }}>

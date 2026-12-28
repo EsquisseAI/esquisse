@@ -19,7 +19,7 @@ test('prepaid Muse captures once after a successful save, releases failures and 
   delete state.esquisseGatewayDb
   try {
     Object.assign(process.env,{ESQUISSE_DATA_DIR:mkdtempSync(path.join(tmpdir(),'wallet-live-fixture-')),
-      ESQUISSE_WALLET_MODE:'live',STRIPE_SECRET_KEY:'sk_live_fixture',STRIPE_WEBHOOK_SECRET:'fake',
+      ESQUISSE_WALLET_MODE:'live',STRIPE_SECRET_KEY:'rk_live_fixture',STRIPE_WEBHOOK_SECRET:'whsec_fixture',
       TOAPIS_API_KEY:'fake',RESEND_API_KEY:'fake',ESQUISSE_MAIL_FROM:'test@example.test',
       ESQUISSE_PUBLIC_ORIGIN:'https://example.test',BETTER_AUTH_URL:'https://example.test',BETTER_AUTH_SECRET:'fake',
       ESQUISSE_MUSE_DAILY_CAP_CENTS:'1'})
@@ -35,6 +35,7 @@ test('prepaid Muse captures once after a successful save, releases failures and 
     const make=()=>quoteFor('1:1',museModel.id,'png',[],defaults,owner)
     const quote=make()
     expect(quote.wallet).toBe('live')
+    db().prepare("INSERT INTO studio_orders(id,owner,mode,cents,created,paid) VALUES(?,?,'test',500,0,1)").run(randomUUID(),owner)
     await expect(generate(quote.id,'Preview')).rejects.toMatchObject({status:402})
     expect(calls).toBe(0)
     db().prepare("INSERT INTO studio_orders(id,owner,mode,cents,created,paid) VALUES(?,?,'live',500,0,1)").run(randomUUID(),owner)

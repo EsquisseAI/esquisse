@@ -10,7 +10,8 @@ export async function GET(request: Request, context: {params:Promise<{id:string}
   if (!db().prepare('SELECT 1 FROM api_requests WHERE quote_id=? AND owner=?').get(id,owner))
     return json({error:'Image not found.'},404)
   const receipt = receiptFor(id)
-  const bytes = receipt && imageFor(id)
+  const bytes = receipt && await imageFor(id).catch(()=>null)
+  if (bytes === null) return json({error:'Image temporarily unavailable.'},503)
   if (!bytes) return json({error:'Image unavailable.'},404)
   return new Response(new Uint8Array(bytes), {headers:{'Content-Type':'image/' + (receipt?.quote.fileFormat ?? 'png'),
     'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff'}})

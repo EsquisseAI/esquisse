@@ -9,12 +9,21 @@ import { ReferenceIcon } from './reference-icon'
 
 type Tab = 'Imports' | 'Elements' | 'Generations' | 'Favorites'
 type Props = {
+  limit?:number
   userId: string | null
   images: LibraryImage[]; selected: ReferenceInfo[]; history: Receipt[]; disabled: boolean
   select: (refs: ReferenceInfo[]) => void; refresh: () => Promise<void>; preparing: (busy: boolean) => void
 }
 
-export function ReferencePicker({userId, images, selected, history, disabled, select, refresh, preparing}: Props) {
+export async function importRender(r: Receipt) {
+  const response = await fetch(asset('image', r.id))
+  if (!response.ok) throw new Error('This render is no longer available.')
+  const image = await importImage(await response.blob(), r.prompt)
+  image.id = r.id; image.origin = 'render'
+  return image
+}
+
+export function ReferencePicker({userId, images, selected, history, disabled, select, refresh, preparing, limit=maxReferences}: Props) {
   const ui=useCopy()
   const [tab, setTab] = useState<Tab>()
   const [recent, setRecent] = useState(true)
@@ -51,7 +60,7 @@ export function ReferencePicker({userId, images, selected, history, disabled, se
   function toggle(image: LibraryImage) {
     setError('')
     if (selected.some(ref => ref.id === image.id)) { select(selected.filter(ref => ref.id !== image.id)); return }
-    if (selected.length >= maxReferences) { setError('Remove a reference to add another.'); return }
+    if (selected.length >= limit) { setError('Remove a reference to add another.'); return }
     const {id, name, kind, digest} = image
     select([...selected, {id, name, kind, digest}])
   }
@@ -68,9 +77,9 @@ export function ReferencePicker({userId, images, selected, history, disabled, se
     await saveImages(added, userId); await refresh()
     if (forElement) setSource(added[0].id)
     else {
-      const available = maxReferences - selected.length
+      const available = Math.max(0,limit - selected.length)
       select([...selected, ...added.slice(0, available).map(({id,name,kind,digest}) => ({id,name,kind,digest}))])
-      if (added.length > available) setError('All imports were saved. Up to four references can be attached at once.')
+      if (added.length > available) setError('All imports were saved. Up to '+limit+' references can be attached at once.')
     }
   }
   function pickFiles(input: HTMLInputElement, forElement = false) {
@@ -84,13 +93,6 @@ export function ReferencePicker({userId, images, selected, history, disabled, se
     const element: LibraryImage = {...image, id:crypto.randomUUID(), origin:'element', favorite:false, name:name.trim(), kind, created:Date.now()}
     await saveImages([element], userId); await refresh()
     setCategory('All'); setCreating(false); toggle(element)
-  }
-  async function importRender(r: Receipt) {
-    const response = await fetch(asset('image', r.id))
-    if (!response.ok) throw new Error('This render is no longer available.')
-    const image = await importImage(await response.blob(), r.prompt)
-    image.id = r.id; image.origin = 'render'
-    return image
   }
   const shown = images.filter(item => {
     if (tab === 'Favorites') return item.favorite
@@ -121,6 +123,7 @@ export function ReferencePicker({userId, images, selected, history, disabled, se
       <header>
         {(['Imports','Elements','Generations','Favorites'] as Tab[]).map(t => <button type="button" key={t} aria-pressed={tab === t}
           onClick={() => { setTab(t); setCreating(false); setError('') }}>{t}</button>)}
+        <span className="ref-count">{selected.length}/{limit}</span>
         <button type="button" aria-label={ui("Close reference library")} onClick={() => { setTab(undefined); opener.current?.focus() }}>×</button>
       </header>
       <div className="reference-inner">

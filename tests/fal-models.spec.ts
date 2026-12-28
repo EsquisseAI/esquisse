@@ -41,7 +41,7 @@ test('all nine local pilot models generate, edit and replay private batches', as
       expect(result.model).toBe(model.name)
       expect(result.variations).toHaveLength(1)
       expect(canAccessRender(result.variations![0].id,null)).toBe(false)
-      expect((await sharp(imageFor(result.id)).metadata()).format).toBe('webp')
+      expect((await sharp(await imageFor(result.id)).metadata()).format).toBe('webp')
       expect(await generate(quote.id,'Test image',edit ? [b64] : [])).toEqual(result)
       expect(submissions).toBe(1)
       if (id === 'seedream-5.5') expect(quote.totalCents).toBeCloseTo(edit ? 17.42 : 14.18)

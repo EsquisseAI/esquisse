@@ -15,6 +15,7 @@ export type Adjustment={
   frame:[number,number,number,number];turn:number;tilt:number;zoom:number
   sharp:number;denoise:number;face:boolean;strength:number;creativity:number
   preset:string;engine:string;hard:boolean;back:boolean;grade:Grades;grain:number;blend:string
+  room?:number;distance?:number;shadows?:boolean;kelvin?:number
 }
 
 export function preview(base:HTMLCanvasElement,a:Adjustment) {
@@ -60,7 +61,7 @@ export function preview(base:HTMLCanvasElement,a:Adjustment) {
     soft.filter='blur('+Math.max(1,w/850)+'px)'
     soft.drawImage(el,0,0)
     const img=ctx.getImageData(0,0,w,h),d=img.data,b=soft.getImageData(0,0,w,h).data
-    const boost=({'Topaz':1,'ByteDance Upscale':.75,'Topaz Generative':1.45} as Record<string,number>)[a.engine]??1
+    const boost=({'Topaz':1,'ByteDance Upscale':.75,'Topaz Generative':1.45,'Esquisse Soft':.75,'Esquisse Detail':1.45} as Record<string,number>)[a.engine]??1
     for(let i=0;i<d.length;i+=4){
       const skin=d[i]>d[i+1]&&d[i+1]>d[i+2]&&d[i]-d[i+2]>15
       const amount=tool==='enhance'?level/100*(a.preset==='Soft skin'?-.86:a.preset==='Realistic skin'?.6:1.15):
@@ -81,8 +82,18 @@ export function preview(base:HTMLCanvasElement,a:Adjustment) {
   }
   if (tool === 'relight') {
     const x = position.x * w, y = position.y * h
-    const light = ctx.createRadialGradient(x,y,0,x,y,Math.max(w,h)*(a.hard?.48:.93))
+    if(a.room!==undefined){
+      ctx.filter='brightness('+a.room+'%)'
+      ctx.clearRect(0,0,w,h);ctx.drawImage(base,0,0,w,h);ctx.filter='none'
+    }
+    const radius=Math.max(w,h)*(a.distance===undefined?(a.hard?.48:.93):.28+a.distance/100)
+    const light = ctx.createRadialGradient(x,y,0,x,y,radius)
     ctx.globalCompositeOperation='source-atop'
+    if(a.shadows){
+      const shade=ctx.createRadialGradient(x,y,0,x,y,radius*1.35)
+      shade.addColorStop(0,'#00000000');shade.addColorStop(1,'#00000060')
+      ctx.fillStyle=shade;ctx.fillRect(0,0,w,h)
+    }
     ctx.globalAlpha=level/200
     light.addColorStop(0,a.back?'#000000':color)
     if(a.hard)light.addColorStop(.7,a.back?'#000000':color)

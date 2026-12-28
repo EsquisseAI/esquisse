@@ -5,6 +5,7 @@ import { useStudioProvider } from '../studio-provider'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { authClient } from '../../lib/auth-client'
+import {asset} from '../gallery'
 import type {ClipUse} from './community'
 import { VideoHistory, type HistoryView } from './video-history'
 import type { HistoryFilters } from './history-controls'
@@ -49,6 +50,24 @@ export function VideoCreator({study}: {study?:string}) {
   const [prompt,setPrompt] = useVideoState('create.prompt','')
   const session=authClient.useSession()
   const owner=session.data?.user.id??null
+  useEffect(()=>{
+    const params=new URLSearchParams(location.hash.slice(1))
+    const render=params.get('render')
+    if(session.isPending||!render)return
+    const controller=new AbortController()
+    void fetch(asset('image',render),{signal:controller.signal}).then(async response=>{
+      if(!response.ok)throw Error()
+      const image=await response.blob()
+      if(!image.type.startsWith('image/'))throw Error()
+      if(controller.signal.aborted)return
+      const file=new File([image],'Esquisse.'+image.type.split('/')[1],{type:image.type})
+      const target=params.get('target')
+      if(target==='reference'){setMode('References');setRefs([file])}
+      else {setMode('Frames');setFrames(target==='last'?[null,file]:[file,null])}
+      history.replaceState(null,'',location.pathname+location.search)
+    }).catch(()=>{if(!controller.signal.aborted)setError(ui('Could not load this render.','Impossible de charger ce rendu.'))})
+    return ()=>controller.abort()
+  },[session.isPending,owner])
   useEffect(()=>{
     if(session.isPending||!new URLSearchParams(location.hash.slice(1)).has('board'))return
     let active=true

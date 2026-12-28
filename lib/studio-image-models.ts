@@ -23,6 +23,9 @@ export function sampleCost(id:StudioModelId, resolution:string) {
 // Only the creation workspace can submit live jobs. Other tools use the simulators above.
 // Only the supplier name is public. Rebuild after changing this setting.
 export const viaToAPIs = process.env.NEXT_PUBLIC_MUSE_SUPPLIER === 'toapis'
+export const museReferenceLimit = viaToAPIs ? 20 : 10
+// Keep the previous maximum combined payload on the hosted Studio.
+export const referencePayloadLimit = 8_000_000
 export const museSupplier = viaToAPIs ? 'ToAPIs' : 'Meta'
 export function museCost(resolution:string, count=1) {
   // Use integer ten-thousandths of a dollar until the final conversion to cents.

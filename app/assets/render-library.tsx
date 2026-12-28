@@ -17,7 +17,8 @@ import { storeMedia, type MediaType } from './media-store'
 
 const entries = [
   ['all','My renders','box'],['projects','Projects','folder'],['favourites','Favourites','heart'],
-  ['elements','Elements','references'],['trash','Trash','trash'],['image','Images','photo'],
+  ['elements','Elements','references'],['imports','My imports','upload'],['trash','Trash','trash'],
+  ['image','Images','photo'],
   ['video','Video','camera'],['audio','Audio','audio'],['enhanced','Enhanced','auto']
 ] as const
 type Section = typeof entries[number][0]
@@ -108,12 +109,13 @@ function Library({owner}:{owner:string|null}) {
   const {section,project}=place
   const currentProject=projects.find(p=>p.id===project)
   const projectList=section==='projects' && !project
-  const title=section==='projects' && project ? currentProject?.name??'Project' : entries.find(e=>e[0]===section)![1]
+  const sectionName=(id:Section)=>id==='imports'?ui('My imports','Mes imports'):ui(entries.find(e=>e[0]===id)![1])
+  const title=section==='projects' && project ? currentProject?.name??'Project' : sectionName(section)
   function navigate(section:Section,project=''){
     const params=new URLSearchParams()
     if(section!=='all') params.set('section',section)
     if(project) params.set('project',project)
-    history.pushState(null,'','/assets'+(params.size?'?'+params:''))
+    if(section!==place.section || project!==place.project) history.pushState(null,'','/assets'+(params.size?'?'+params:''))
     setPlace({section,project});setSelected([]);setFilters(clearFilters);setSearch('')
   }
   function includes(item:LibraryAsset,section:Section) {
@@ -121,11 +123,12 @@ function Library({owner}:{owner:string|null}) {
     if(section==='trash') return !!state?.trash
     if(state?.trash) return false
     switch(section) {
-      case 'all':return true
+      case 'all':return item.origin==='render'
+      case 'imports':return item.origin==='upload'
       case 'projects':return !!state?.projects?.includes(project)
       case 'favourites':return state?.favorite??!!item.favorite
       case 'enhanced':return item.enhanced
-      case 'elements':return item.element
+      case 'elements':return item.origin==='element'
       default:return item.type===section
     }
   }
@@ -134,7 +137,8 @@ function Library({owner}:{owner:string|null}) {
   const visible=items.filter(item=>{
     if(!includes(item,section))return false
     const type=filters.type
-    if(type==='enhanced'||type==='element'){if(!item[type])return false}
+    if(type==='element'){if(item.origin!=='element')return false}
+    else if(type==='enhanced'){if(!item.enhanced)return false}
     else if(type&&type!==item.type)return false
     if(filters.models.length&&!filters.models.includes(item.model))return false
     if(filters.liked&&!(states[item.id]?.favorite??item.favorite))return false
@@ -188,7 +192,7 @@ function Library({owner}:{owner:string|null}) {
       })
       await storeMedia(owner,records)
       if(currentProject) update(records.map(r=>r.id),s=>({...s,projects:[currentProject.id]}))
-      else navigate('all')
+      else navigate('imports')
       refresh(n=>n+1)
     }catch(err){setError(err instanceof Error?err.message:'Import failed.')}finally{setBusy(false)}
   }
@@ -212,10 +216,10 @@ function Library({owner}:{owner:string|null}) {
   const filtered=!!(search.trim() || filters.type || filters.models.length || filters.period || filters.liked)
   const models=[...new Set(items.filter(item=>includes(item,section)).map(item=>item.model))].sort()
   return <main className="asset-library">
-    <aside className="al-rail" aria-label={ui("Render library navigation")}>{entries.map(([id,label,icon],i)=>{
+    <aside className="al-rail" aria-label={ui("Render library navigation")}>{entries.map(([id,,icon])=>{
       const count=id==='projects'?projects.length:items.filter(item=>includes(item,id)).length
-      return <div key={id}>{i===5 && <small>{ui("Tools")}</small>}<button aria-current={section===id?'page':undefined} onClick={()=>navigate(id)}>
-        <i><VideoIcon name={icon}/></i><span>{label}</span>{count>0 && <b>{count>999?'999+':count}</b>}</button></div>
+      return <div key={id}>{id==='image' && <small>{ui("Tools")}</small>}<button aria-current={section===id?'page':undefined} onClick={()=>navigate(id)}>
+        <i><VideoIcon name={icon}/></i><span>{sectionName(id)}</span>{count>0 && <b>{count>999?'999+':count}</b>}</button></div>
     })}<a href="/packs#library"><i><CommunityIcon name="packs"/></i>{ui("Packs")} <WipBadge/></a></aside>
     <section className="al-content" aria-label={ui("Library content")}>
       <header className="al-toolbar"><div>{section==='projects' && project && <button className="al-back" onClick={()=>navigate('projects')}>{ui("‹ Projects")}</button>}<h1>{title}</h1></div>
@@ -242,9 +246,11 @@ function Library({owner}:{owner:string|null}) {
         <div className="al-empty">{section==='all' && !filtered?<div className="al-stack" aria-hidden="true">{['concrete','iris','chrome'].map(id=><img key={id} src={'/studies/'+id+'.webp'} alt=""/>)}</div>:
           <div className="al-empty-icon"><VideoIcon name={entries.find(e=>e[0]===section)![2]}/></div>}
           <h2>{filtered?ui("No matches"):projectList?ui("Create your first project"):currentProject?ui("Your project is empty"):section==='all'?ui("Your renders will appear here"):
-            section==='trash'?ui("Trash is empty"):section==='favourites'?ui("No favourites yet"):'No '+title.toLowerCase()+' yet'}</h2>
+            section==='imports'?ui("No imports yet","Aucun import pour le moment"):section==='trash'?ui("Trash is empty"):section==='favourites'?ui("No favourites yet"):'No '+title.toLowerCase()+' yet'}</h2>
           <p>{filtered?ui("Try another search or clear your filters."):projectList?ui("Keep related renders together."):section==='trash'?ui("Renders moved to trash can be restored here."):
             section==='favourites'?ui("Use the heart on a render to save it here."):section==='elements'?ui("Save a character, location or prop in Image Studio."):section==='enhanced'?ui("Save an edit from the image editor to see it here."):
+            section==='imports'?ui("Reference photos and files you import are saved in this browser.","Tes photos de référence et fichiers importés sont enregistrés dans ce navigateur."):
+            section==='all'?ui("Create in the Studio to see your results here.","Retrouve ici tes créations du Studio."):
             currentProject?ui("Add renders from your library or import a file."):ui("Create in the studio or import your own media.")}</p>
           {filtered?<button onClick={()=>{setSearch('');setFilters(clearFilters)}}>{ui("Clear search and filters")}</button>:projectList?<button onClick={()=>openProjects([])}>{ui("New project")}</button>:
             section==='enhanced'?<a href="/upscale">{ui("Open Upscale")}</a>:section==='elements'?<a href="/image">{ui("Open Image Studio")}</a>:

@@ -5,8 +5,16 @@ const path = require('node:path')
 const originalFetch = global.fetch
 const requests = new Map()
 const stancer = new Map()
+if(process.env.ESQUISSE_TEST_WALLET==='stripe')require('./mock-stripe.cjs')
 global.fetch = async function mockProvider(input, init) {
   const url = new URL(input.url || input)
+  if(url.hostname==='api.resend.com'){
+    const body=JSON.parse(init.body)
+    if(new Headers(init.headers).get('authorization')!=='Bearer local-mail-fixture' ||
+      !body.to[0].endsWith('@example.test'))throw Error('Unexpected email')
+    appendFileSync(path.join(process.env.ESQUISSE_DATA_DIR,'mail.jsonl'),JSON.stringify(body)+'\n')
+    return Response.json({id:randomUUID()})
+  }
   if(url.hostname==='api.stancer.com'){
     const headers=new Headers(init?.headers || input.headers)
     if(headers.get('authorization')!=='Basic '+Buffer.from('stest_fixture:').toString('base64'))
@@ -28,6 +36,19 @@ global.fetch = async function mockProvider(input, init) {
     const state=order.status==='require_payment_method'?'processing':'captured'
     order.status=state
     return Response.json({...order,payment:'paym_'+id.slice(3)})
+  }
+  if(process.env.ESQUISSE_TEST_WALLET==='stripe'){
+    if(url.href==='https://api.toapis.com/v1/images/generations' && init.method==='POST' &&
+      new Headers(init.headers).get('authorization')==='Bearer mock-free-trial'){
+      const body=JSON.parse(init.body)
+      if(body.model!=='muse-image-2'||body.n!==1)throw Error('Unexpected request')
+      appendFileSync(path.join(process.env.ESQUISSE_DATA_DIR,'trial-calls.txt'),body.client_business_id+'\n')
+      return Response.json({id:randomUUID(),status:'completed',result:{data:[{url:'https://files.toapis.com/fixture.png'}]}})
+    }
+    if(url.href==='https://files.toapis.com/fixture.png'){
+      const png=await require('sharp')({create:{width:24,height:24,channels:3,background:'blue'}}).png().toBuffer()
+      return new Response(png)
+    }
   }
   if (['api.toapis.com','files.toapis.com','files.toapis.xyz'].includes(url.hostname))
     throw Error('Unexpected live ToAPIs request in browser tests')

@@ -1,8 +1,8 @@
 import { Label } from '../../i18n'
-import {useRef,useState,type PointerEvent,type ReactNode} from 'react'
+import {useEffect,useRef,useState,type PointerEvent,type ReactNode} from 'react'
 import {Icon} from './icons'
 import {tools,type Adjustment} from './effects'
-import {groups,defaultValues,limits,looks,type Group} from './grading'
+import {applyGrade,groups,defaultValues,limits,looks,type Group} from './grading'
 import {detectText} from './layer-operations'
 import {openImage,type Project} from './projects'
 import {Picture} from './picture'
@@ -62,7 +62,7 @@ export function CropFrame({a,set}:Controls){
 }
 
 const lightPositions:Record<string,[number,number]>={Top:[.5,0],Front:[.5,.5],Right:[1,.5],Left:[0,.5],Back:[.5,.5],Bottom:[.5,1]}
-function Orbit({a,set,doc}:Controls&{doc:Project}){
+export function Orbit({a,set,doc}:Controls&{doc:Project|string}){
   const camera=a.tool==='angles'
   const x=camera?50+Math.sin(a.turn*Math.PI/180)*42:a.position.x*88+6
   const y=camera?50-a.tilt*.65:a.position.y*88+6
@@ -80,7 +80,7 @@ function Orbit({a,set,doc}:Controls&{doc:Project}){
       <p><Label text="Hold and drag to change"/><br/>{camera?'camera angle':'light direction'}</p>
       <div className="lp-sphere" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);move(e)}}
         onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))move(e)}}>
-        <Picture data={doc.thumbnail}/>
+        {typeof doc==='string'?<img src={doc} alt="" draggable={false}/>:<Picture data={doc.thumbnail}/>}
         <i style={{left:x+'%',top:y+'%',background:camera?'var(--lavender)':a.color,opacity:a.back||camera&&a.turn>90&&a.turn<270?.5:1}}/>
         {(['up','next','down','back'] as const).map((dir,i)=><button key={dir} aria-label={'Adjust '+['up','right','down','left'][i]}
           onPointerDown={e=>e.stopPropagation()} onClick={()=>{
@@ -127,7 +127,20 @@ function Upscale({a,set,base}:Controls&{base:HTMLCanvasElement}){
   </>
 }
 
-function Grading({a,set,doc}:Controls&{doc:Project}){
+function GradePreview({source,name,reference}:{source:HTMLCanvasElement;name:string;reference?:HTMLImageElement}){
+  const ref=useRef<HTMLCanvasElement>(null)
+  useEffect(()=>{
+    const canvas=ref.current!,ctx=canvas.getContext('2d')!
+    const scale=Math.max(canvas.width/source.width,canvas.height/source.height)
+    const w=source.width*scale,h=source.height*scale
+    ctx.clearRect(0,0,canvas.width,canvas.height)
+    ctx.drawImage(source,(canvas.width-w)/2,(canvas.height-h)/2,w,h)
+    ctx.drawImage(applyGrade(canvas,looks[name],'Screen',name==='16mm Film'?2:1,reference),0,0)
+  },[source,name,reference])
+  return <canvas aria-hidden="true" ref={ref} width={216} height={160}/>
+}
+
+export function Grading({a,set,doc}:Controls&{doc:Project|HTMLCanvasElement}){
   const [open,expand]=useState<Group>()
   const previous=useRef<Partial<Record<Group,number[]>>>({})
   const [presets,show]=useState(true)
@@ -144,8 +157,8 @@ function Grading({a,set,doc}:Controls&{doc:Project}){
     <button className="lp-pair" aria-expanded={presets} onClick={()=>show(!presets)}><Label text="Presets"/><Icon name={presets?'up':'down'}/></button>
     {presets&&<div className="lp-presets">{Object.keys(looks).map((name,i)=>
       <button key={name} aria-pressed={a.preset===name} onClick={()=>set({preset:name,grade:looks[name],grain:name==='16mm Film'?2:1,blend:'Screen'})}>
-        <span style={{filter:['none','saturate(1.12)','grayscale(1)','sepia(.4)','brightness(1.18)','saturate(1.6)','contrast(1.4) hue-rotate(-20deg)','sepia(.35) contrast(1.3)','sepia(.85)'][i]}}>
-          <Picture data={doc.thumbnail}/></span>{name}
+        {'thumbnail' in doc?<span style={{filter:['none','saturate(1.12)','grayscale(1)','sepia(.4)','brightness(1.18)','saturate(1.6)','contrast(1.4) hue-rotate(-20deg)','sepia(.35) contrast(1.3)','sepia(.85)'][i]}}>
+          <Picture data={doc.thumbnail}/></span>:<span><GradePreview source={doc} name={name} reference={a.extra[0]}/></span>}{name}
       </button>)}</div>}
     {(Object.keys(groups) as Group[]).map(g=>{
       const values=a.grade[g]??defaultValues(g)

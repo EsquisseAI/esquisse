@@ -4,7 +4,7 @@ import type { GalleryItem } from '../gallery'
 
 const sizes = ['Small','Medium','Large','Extra large','Full width'] as const
 export type GalleryView = {layout:'square' | 'masonry'; split:boolean; size:number}
-export const defaultView: GalleryView = {layout:'square',split:false,size:2}
+export const defaultView: GalleryView = {layout:'square',split:true,size:2}
 
 export function readGalleryView(key: string): GalleryView {
   try {

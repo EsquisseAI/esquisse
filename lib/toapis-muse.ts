@@ -1,4 +1,5 @@
 import {setTimeout as delay} from 'node:timers/promises'
+import {canonicalMentions} from './image-mentions'
 import sharp from 'sharp'
 import type {Quote} from './types'
 import type {MuseMeter,TaskBill} from './muse-costs'
@@ -40,10 +41,10 @@ async function download(value:string, signal:AbortSignal) {
 }
 
 export async function submitToAPIsMuse(quote:Quote,prompt:string,refs:Reference[],meter:MuseMeter) {
-  const key=process.env.TOAPIS_API_KEY?.trim()
+  const key=(quote.trialCredits ? process.env.ESQUISSE_MUSE_TRIAL_KEY : process.env.TOAPIS_API_KEY)?.trim()
   const settings=quote.settings
   if(!key || !settings || quote.supplier!=='ToAPIs' || quote.api || ![1,2,3,4].includes(settings.count)) throw Error('Invalid ToAPIs request')
-  const {resolution,count}=settings
+  const {resolution,count,exactSize}=settings
   const signal=AbortSignal.timeout(600_000)
   async function api(path:string,body?:FormData|string) {
     const response=await fetch(root+path,{
@@ -63,8 +64,11 @@ export async function submitToAPIsMuse(quote:Quote,prompt:string,refs:Reference[
     form.append('file',file,'reference-'+(index+1)+'.'+ref.mimeType.split('/')[1])
     return mediaUrl((await api('/uploads/images',form)).data.url)
   }
-  let urls:string[]
-  try { urls=await Promise.all(refs.map(upload)) }
+  const urls:string[]=[]
+  try {
+    for(let i=0;i<refs.length;i+=4)
+      urls.push(...await Promise.all(refs.slice(i,i+4).map((ref,j)=>upload(ref,i+j))))
+  }
   catch {
     for(let slot=1;slot<=count;slot++) meter.start(slot,true)
     return {ok:false,error:'ToAPIs could not upload the reference images.'} as const
@@ -74,8 +78,9 @@ export async function submitToAPIsMuse(quote:Quote,prompt:string,refs:Reference[
   async function run(index:number) {
     meter.start(index+1)
     let task:Task=await api(jobs,JSON.stringify({
-      model:'muse-image-2',prompt,n:1,size:quote.format==='Auto'?'auto':quote.format,
-      resolution,client_business_id:quote.id+'-'+(index+1),
+      model:'muse-image-2',prompt:canonicalMentions(prompt),n:1,
+      ...(exactSize ? {size:exactSize} : {size:quote.format==='Auto'?'auto':quote.format,resolution}),
+      client_business_id:quote.id+'-'+(index+1),
       ...(urls.length?{image_urls:urls}:{})
     }))
     const requestId=task.id

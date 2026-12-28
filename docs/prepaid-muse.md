@@ -1,5 +1,11 @@
 # Prepaid Muse
 
+## Private Muse trial
+
+In Stripe test mode, the server can offer **Live Muse** to a single verified account. Set `ESQUISSE_MUSE_TRIAL_EMAIL` and a server-only `ESQUISSE_MUSE_TRIAL_KEY` limited to Muse Image 2 and ten ToAPIs credits. The first matching verified account ID is pinned in SQLite. Clearing either variable disables trial access. Recreating the account does not transfer access.
+
+**Use simulation** switches back to the test wallet. The trial does not draw from Stripe deposits. The Studio reserves one trial credit per 1K image and 1.5 per 2K image at submission, up to ten in total. The displayed allowance is a local limit, not a balance fetched from ToAPIs. Failed and uncertain requests still count toward that limit. The supplier may reject a request earlier if its key runs out. Use `ESQUISSE_TEST_WALLET=stripe` with `tests/muse-trial.spec.ts` to test with a mock supplier.
+
 ## Free local walkthrough
 
 Set `NEXT_PUBLIC_MUSE_SUPPLIER=toapis` and `ESQUISSE_WALLET_MODE=local` in the ignored `.env.local`. Restart the Studio. Use a new email/password account in a separate browser profile. Open `/top-up`, add USD 5 in test credits and choose **Create an image**. The local renderer simulates Muse using the demo asset or your first reference. It does not call the provider. Sign out and back in to check the gallery. The existing pilot account retains its live path and confirmation dialog, so it cannot use these test funds.
@@ -7,6 +13,10 @@ Set `NEXT_PUBLIC_MUSE_SUPPLIER=toapis` and `ESQUISSE_WALLET_MODE=local` in the i
 The Studio wallet is separate from developer API grants. The ledger uses integer millionths of a US dollar. The model price is the configured supplier estimate plus the existing managed fee, rounded per image. Pricing is fixed by the accepted server quote. A single transaction claims the quote and reserves the full batch. Saving the images captures only delivered slots. Failed deliveries release the hold, even if a supplier charge later needs review. Reopening the wallet releases abandoned holds after 15 minutes. A released attempt cannot later capture or resubmit.
 
 ## Payment and mail integration
+
+The editor keeps a temporary Muse draft in this tab when you submit the email sign-in form or open the wallet from the generation button. Return in the same tab with the same account within an hour. If the verification link opens another tab, return to the original tab and refresh it after verification. Reference images selected while signed in stay in the account's browser library. Reattach guest references after signing in. The editor requests a fresh quote and waits for confirmation before generating.
+
+For an offline check after a ToAPIs build, set `ESQUISSE_TEST_WALLET=stripe` and run `pnpm test:e2e tests/stripe-muse.spec.ts`. The test uses a local mailbox, a simulated Checkout session, signed fixture events and two verified test accounts. It covers duplicate delivery, cancellation, private downloads and the balance after signing back in. It does not validate a merchant account or send a generation to ToAPIs.
 
 - No wallet setting preserves the original pilot and preview checkout.
 - `local` only works without configured hosted origins. `test` requires a test secret for the selected checkout provider and simulates rendering. Local, test and live balances are isolated. Switching processors in test keeps the same test balance. Orders are bound to their original processor.

@@ -1,4 +1,9 @@
 const paths={
+  lamp:'M7 3h10l4 10H3L7 3zm5 10v8m-5 0h10m0-16v3',
+  distance:'M3 16 16 3l5 5L8 21zM7 12l2 2m1-5 3 3m0-6 2 2',
+  shadow:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm0 0v20m0-16h8m-8 4h9m-9 4h9m-9 4h8',
+  beam:'M3 20h18M6 17a6 6 0 0 1 12 0M12 3v4M2 7l3 3m17-3-3 3',
+  focus:'M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3M8 12a4 4 0 1 1 8 0 4 4 0 1 1-8 0',
   filter:'M3 5h18M6 12h12m-9 7h6',check:'M4 12l5 5L20 6',
   cloud:'M6 18a7 7 0 1 1 12-9 4.5 4.5 0 0 1 1 9m-7 3V11m-4 4 4-4 4 4',
   line:'M4 20 20 4',arrow:'M4 20 20 4m-10 0h10v10',rectangle:'M3 5h18v14H3z',circle:'M12 2a10 10 0 1 0 .1 0z',

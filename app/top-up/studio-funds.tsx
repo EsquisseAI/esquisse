@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {AuthDialog} from '../auth-dialog'
 import {useCopy} from '../i18n'
 import {money} from '../../lib/types'
+import {musePath,readMuseDraft} from '../image/muse-draft'
 
 type State={mode:'local'|'test'|'live'|null;provider:'stripe'|'stancer'|'local';pending:string[];pilot?:boolean;available:number;held:number;prices:number[];
   history:{kind:'deposit'|'hold'|'image'|'released';created:number;amount:number}[]}
@@ -13,7 +14,8 @@ async function wallet(body?:object){
   return res.json()
 }
 
-export function StudioFunds({signedIn,children}:{signedIn:boolean;children:ReactNode}){
+export function StudioFunds({userId,children}:{userId?:string;children:ReactNode}){
+  const signedIn=!!userId
   const t=useCopy()
   const [login,setLogin]=useState(false)
   const [data,setData]=useState<State>()
@@ -21,6 +23,7 @@ export function StudioFunds({signedIn,children}:{signedIn:boolean;children:React
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState(false)
   const [processing,setProcessing]=useState(false)
+  const [confirmed,setConfirmed]=useState(false)
   const [preview,setPreview]=useState(false)
   const order=useRef('')
   useEffect(()=>{
@@ -32,6 +35,7 @@ export function StudioFunds({signedIn,children}:{signedIn:boolean;children:React
         const result=await wallet({action:'confirm',id}).catch(()=>null)
         if(active && result?.paid){
           history.replaceState(null,'','/top-up')
+          setConfirmed(true)
           window.dispatchEvent(new Event('studio-funds'))
         }
         else if(active&&result?.pending)setProcessing(true)
@@ -73,7 +77,7 @@ export function StudioFunds({signedIn,children}:{signedIn:boolean;children:React
   }
   async function pay(){
     if(!valid||busy)return
-    setBusy(true);setError(false)
+    setBusy(true);setError(false);setConfirmed(false)
     order.current||=crypto.randomUUID()
     try{
       const result=await wallet({action:'checkout',mode,cents,id:order.current})
@@ -94,7 +98,8 @@ export function StudioFunds({signedIn,children}:{signedIn:boolean;children:React
         t('Test only. No real payment or request to Muse.','Mode test. Aucun paiement réel et aucun envoi à Muse.')}</p>
       {data.held>0&&<p>{labels.hold} · {usd(data.held)}</p>}
     </header>
-    <div className="tu-heading"><h2>{t('Top up','Recharger')}</h2><a href="/image?model=muse-image-2.0">{t('Create an image','Créer une image')} →</a></div>
+    <div className="tu-heading"><h2>{t('Top up','Recharger')}</h2><a href={musePath}>{readMuseDraft(userId)
+      ? t('Resume my creation','Reprendre ma création') : t('Create an image','Créer une image')} →</a></div>
     <p className="tu-note">Muse Image 2.0 · 1K {usd(data.prices[0])} · 2K {usd(data.prices[1])} · {t('Service fee included','Frais de service inclus')}</p>
     <form className="tu-custom" onSubmit={e=>{e.preventDefault();void pay()}}>
       <label>{t('Amount in USD','Montant en USD')}<span><b>$</b><input inputMode="decimal" value={draft} aria-invalid={!valid} disabled={busy}
@@ -102,6 +107,9 @@ export function StudioFunds({signedIn,children}:{signedIn:boolean;children:React
       <p>{valid?'≈ '+Math.floor(cents*10000/data.prices[0])+' images 1K':'5 – 100 USD'}</p>
       <button className="tu-buy" disabled={busy||!valid}>{busy?'…':mode==='local'?t('Add test credits','Ajouter des crédits de test'):mode==='test'?(data.provider==='stancer'?'Stancer · Test':'Stripe · Test'):t('Continue to Stripe','Continuer vers Stripe')}</button>
     </form>
+    {confirmed&&<p role="status" className="tu-note">{mode==='test'?
+      t('Test payment confirmed. Your balance is up to date. No money was charged.','Paiement de test confirmé. Ton solde est à jour. Aucun débit réel.'):
+      t('Payment confirmed. Your balance is up to date.','Paiement confirmé. Ton solde est à jour.')}</p>}
     {error&&<p role="alert">{t('Payment not confirmed. Check your balance before retrying.','Paiement non confirmé. Vérifie ton solde avant de réessayer.')}</p>}
     {processing&&<p role="status">{t('Payment processing. Check again before paying twice.','Paiement en cours. Vérifie son état avant de payer à nouveau.')}</p>}
     {data.pending?.length>0&&<button className="tu-note" disabled={busy} onClick={checkPayments}>{t('Check pending Stancer payments','Vérifier les paiements Stancer en attente')}</button>}

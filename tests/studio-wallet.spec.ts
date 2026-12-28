@@ -35,6 +35,53 @@ test('wallet isolates real and simulated funds and releases undelivered slots',a
   }finally{db.close()}
 })
 
+test('Railway Stripe sandbox requires matching HTTPS origins, test key and webhook secret',async()=>{
+  test.skip(!viaToAPIs)
+  const {walletMode}=await import('../lib/studio-wallet')
+  const env=process.env
+  const settings={
+    ESQUISSE_PUBLIC_ORIGIN:'https://studio.example.test',BETTER_AUTH_URL:'https://studio.example.test',
+    ESQUISSE_CHECKOUT_PROVIDER:'stripe',ESQUISSE_WALLET_MODE:'test',STRIPE_SECRET_KEY:'rk_test_fixture',
+    STRIPE_WEBHOOK_SECRET:'whsec_fixture'
+  }
+  const old=Object.keys(settings).map(k=>[k,env[k]] as const)
+  try{
+    Object.assign(env,settings)
+    expect(walletMode()).toBe('test')
+    env.STRIPE_WEBHOOK_SECRET=''
+    expect(walletMode()).toBeUndefined()
+    Object.assign(env,settings,{STRIPE_SECRET_KEY:'sk_live_fixture'})
+    expect(walletMode()).toBeUndefined()
+    Object.assign(env,settings,{BETTER_AUTH_URL:'https://different.example.test'})
+    expect(walletMode()).toBeUndefined()
+  }finally{
+    for(const [k,v] of old)if(v===undefined)delete env[k];else env[k]=v
+  }
+})
+
+test('hosted live billing requires a matching Stripe mode, signed webhook, supplier and bounded daily budget',async()=>{
+  test.skip(!viaToAPIs)
+  const {walletMode}=await import('../lib/studio-wallet')
+  const original={...process.env}
+  const settings={
+    ESQUISSE_PUBLIC_ORIGIN:'https://studio.example.test',BETTER_AUTH_URL:'https://studio.example.test',
+    ESQUISSE_CHECKOUT_PROVIDER:'stripe',ESQUISSE_WALLET_MODE:'live',STRIPE_SECRET_KEY:'rk_live_fixture',
+    STRIPE_WEBHOOK_SECRET:'whsec_fixture',TOAPIS_API_KEY:'fake',RESEND_API_KEY:'fake',
+    ESQUISSE_MAIL_FROM:'test@example.test',ESQUISSE_DATA_DIR:'fixture',BETTER_AUTH_SECRET:'fixture',
+    ESQUISSE_MUSE_DAILY_CAP_CENTS:'1'
+  }
+  try{
+    Object.assign(process.env,settings)
+    expect(walletMode()).toBe('live')
+    for(const override of [{STRIPE_SECRET_KEY:'rk_test_fixture'},{STRIPE_WEBHOOK_SECRET:'missing'},
+      {TOAPIS_API_KEY:''},{ESQUISSE_MUSE_DAILY_CAP_CENTS:'0'},{ESQUISSE_MUSE_DAILY_CAP_CENTS:'1e14'},
+      {BETTER_AUTH_URL:'https://other.example.test'},{ESQUISSE_WALLET_MODE:'test'}]){
+      Object.assign(process.env,settings,override)
+      expect(walletMode()).toBeUndefined()
+    }
+  }finally{process.env=original}
+})
+
 test('Stripe return is bound to an existing paid order, including refunds',async()=>{
   const db=database(),id=randomUUID(),owner=randomUUID()
   db.prepare("INSERT INTO studio_orders(id,owner,mode,cents,created,session) VALUES(?,?,'test',500,0,'cs_test')").run(id,owner)

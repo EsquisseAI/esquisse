@@ -11,6 +11,7 @@ export const metadata={title:'Edit Image · Esquisse Layers'}
 export default async function EditPage({searchParams}: {searchParams: Promise<{tool?: string,project?:string}>}) {
   const {tool,project} = await searchParams
   if(tool==='face-swap'&&!project)redirect('/image/face-swap')
-  const selected = imageTools.find(entry => entry.id === tool)
-  return <Layers key={tool} initialTool={selected?.id}/>
+  const selected = tool==='enhance'||tool==='grade'||tool==='cut'||tool==='angles'||tool==='layers'
+    ? tool : imageTools.find(entry => entry.id === tool)?.id
+  return <Layers key={tool} initialTool={selected}/>
 }

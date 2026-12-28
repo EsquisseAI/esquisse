@@ -10,6 +10,10 @@ The maintainer marks scoped tasks open for implementation with **help wanted**. 
 
 Check the issue's assignee, comments and linked PRs before starting. If it is available, leave a short comment describing what you are picking up so other contributors can coordinate. On a scoped task you can start immediately. An issue whose scope is still being discussed is a good place to offer examples or suggest acceptance criteria.
 
+## Documentation
+
+Keep the root README as the project introduction. Only edit it at the project owner’s explicit request. Add workflow details to the [guides](docs/index.md), setup changes here and release notes to `docs/releases/`.
+
 ## Submit your work
 
 1. Fork the repository and create a branch from the issue's target branch (normally `main`).
@@ -34,7 +38,7 @@ The studio uses SQLite in `.esquisse/` and binds to loopback for single-user acc
 
 ### Accounts and saved images
 
-Open **Sign in → Create an account** and enter a display name, email address and password. Generate while signed in, then open **My renders** in another browser and sign in to the same installation. Completed images, variations and receipts are private to that account. Guest renders and previously imported reference files stay in their original browser's library. Email sign-in uses a password. Email verification and password recovery by email are pending.
+Open **Sign in → Create an account** and enter a display name, email address and password. Generate while signed in, then open **My renders** in another browser and sign in to the same installation. Completed images, variations and receipts are private to that account. Guest renders and previously imported reference files stay in their original browser's library. Email sign-in uses a password. Configure [email delivery](docs/prepaid-muse.md#payment-and-mail-integration) for verification and password recovery.
 
 Better Auth stores accounts, password hashes and sessions in `accounts.sqlite`. The studio stores generated image bytes, receipts and their ownership in `studio.sqlite`. Both files live in `ESQUISSE_DATA_DIR`, which defaults to `.esquisse/`. Local development generates and persists a session secret on first use. For hosting, mount persistent storage, set the canonical HTTPS origin in `BETTER_AUTH_URL` and `ESQUISSE_PUBLIC_ORIGIN`, and set a stable `BETTER_AUTH_SECRET`. To generate one, run `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. Configure these values on the server and back up both databases together using a SQLite-consistent backup.
 

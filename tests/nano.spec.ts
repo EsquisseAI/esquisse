@@ -40,7 +40,7 @@ test('the local pilot edits through the quoted supplier and saves a private, rep
       expect(result).toMatchObject({providerRequestId:'supplier-job', quote, simulated:false})
       expect(await statusFor(quote.id)).toEqual(result)
       expect(await generate(quote.id, 'Edit label', [b64])).toEqual(result)
-      expect((await sharp(imageFor(quote.id)).metadata()).format).toBe('webp')
+      expect((await sharp(await imageFor(quote.id)).metadata()).format).toBe('webp')
       expect(canAccessRender(quote.id, null)).toBe(false)
       const refused = quoteFor('1:1', route)
       await expect(generate(refused.id, 'Text only')).rejects.toThrow('pilot account')

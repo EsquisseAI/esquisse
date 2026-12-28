@@ -1,0 +1,102 @@
+.rv[data-edit=true] .rv-scroll {padding:0;background:none;flex:1}
+.rv[data-edit=true] aside,.rv aside.qp {background:color-mix(in srgb,var(--panel) 80%,transparent)}
+.rv .rv-tools>button {position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;height:84px;padding:12px;background:var(--rv-soft);border-radius:12px;box-shadow:inset 0 1px 3px #ffffff06;text-align:left}
+.rv-tools>button svg+svg {position:absolute;top:14px;right:12px;width:13px;height:13px;color:var(--rv-dim)}
+.rv .rv-tools>button:hover {border-color:color-mix(in srgb,var(--brand-violet) 45%,transparent)}
+.rv .re-size {margin:0 0 8px;padding:0 10px 10px;background:var(--rv-soft);border-radius:12px}
+.rv .re-objects {margin-top:8px;padding:8px;border:1px solid var(--edge);background:color-mix(in srgb,var(--panel) 25%,transparent);border-radius:12px}
+.rv .re-objects .rv-label {padding:0 0 4px 5px}
+.rv .re-objects .rv-label button {height:28px;min-width:28px;border:none;padding:0}
+.rv .re-objects .rv-label button svg {width:15px;height:15px}
+.rv .re-objects button {padding:6px;min-height:32px;border-radius:8px;font-size:13px;gap:10px}
+.rv .re-objects>button,.rv .re-row>button:first-child {justify-content:flex-start;width:100%}
+.rv .re-objects button[aria-pressed=true] {background:var(--rv-tint);color:var(--lavender)}
+.re-objects img,.re-row span {width:28px;height:28px;object-fit:cover;border-radius:6px}
+.re-row {display:flex;align-items:center;margin-top:3px}
+.rv .re-objects .re-object[data-part=true] {padding-left:26px;position:relative}
+.re-object[data-part=true]::before {content:"";position:absolute;left:13px;width:6px;height:7px;border:solid var(--rv-dim);border-width:0 0 1px 1px;border-radius:0 0 0 3px;opacity:.5}
+.re-scan {padding:9px 7px;color:var(--rv-dim);font-size:12px}
+.re-mask {position:absolute;inset:0;pointer-events:none;background:color-mix(in srgb,var(--brand-violet) 32%,transparent);mask-size:100% 100%}
+.rv .re-objects .re-add {color:var(--rv-dim);margin-top:4px;padding-left:11px;gap:15px;font-size:12px}
+.rv .rv-stage {display:flex;flex-direction:column;gap:10px;padding:14px 0 16px;container-type:inline-size}
+/* Keep the same rows while tools replace each other, including a multiline prompt. */
+.rv-stage [data-hidden=true],.rv-stage:has(.rv-full) .re-zoom {visibility:hidden}
+.rv[data-full=true] .rv-stage :is(.re-history,.re-dock) {display:none}
+.rv .re-history,.rv .re-zoom {display:flex;align-items:center;gap:4px}
+.rv .re-history {order:-1;width:100%;height:38px;flex:none;padding:0 18px;position:relative}
+.re-history img {height:36px;width:36px;object-fit:cover;position:absolute;left:50%;transform:translateX(-50%);border-radius:10px;box-shadow:0 0 0 2px var(--brand-violet)}
+.rv .re-history button:last-of-type {margin-left:auto;padding:0 10px}
+.rv :is(.re-history,.re-zoom) button {border-radius:8px;height:30px;min-width:30px;font-size:13px;color:white;text-shadow:0 1px 3px #0005}
+.rv .re-zoom {position:absolute;bottom:16px;right:14px;z-index:2;gap:3px}
+.rv .re-zoom>button {color:#ffffffe6;transition:background .15s,color .15s}
+.rv .re-zoom>button svg {width:16px;height:16px;filter:drop-shadow(0 1px 2px #0004)}
+.rv .re-zoom>button:hover:enabled,.rv .re-zoom>button[aria-expanded=true] {color:white;background:#ffffff1a}
+.rv .re-zoom>button:disabled {opacity:.33}
+.rv .re-zoom .rz-value {width:52px;font-weight:600;letter-spacing:0;font-size:14px;font-variant-numeric:tabular-nums}
+.rv .rz-menu {position:absolute;bottom:calc(100% + 6px);right:0;background:var(--rv-mist);backdrop-filter:blur(20px);padding:5px;border:1px solid var(--edge);border-radius:13px;width:210px;box-shadow:0 10px 24px #0004}
+.rv .rz-menu button {width:100%;height:34px;color:var(--text);justify-content:space-between;padding:0 10px;text-shadow:none}
+.rv .rz-menu button:enabled:hover {background:var(--rv-tint);color:var(--lavender)}
+.rz-menu kbd {font:inherit;font-size:11px;color:var(--muted)}
+.re-viewport {flex:1;overflow:clip;min-height:0;width:90%;overscroll-behavior:contain}
+.re-plane {display:grid;place-items:center;container-type:size;width:100%;height:100%}
+.rv [data-pan=true] {touch-action:none;cursor:grab}
+.rv [data-pan=true]:active {cursor:grabbing}
+.re-photo {position:relative;overflow:hidden;user-select:none;line-height:0}
+.re-photo[data-drawing=true] {touch-action:none;cursor:crosshair}
+.rv .re-photo img.rv-photo {width:auto;height:auto;max-width:100cqw;max-height:100cqh;cursor:inherit;margin:0}
+.rv-stage:has(.rv-full) [data-pan=false] .re-photo {cursor:zoom-in}
+.rv[data-full=true] .rv-stage:has(.rv-full) [data-pan=false] .re-photo {cursor:zoom-out}
+.re-plane:has(.re-reference) .re-photo {visibility:hidden}
+.re-reference {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:zoom-out}
+.re-box {position:absolute;border:1.5px solid var(--lavender);border-radius:8px;box-shadow:0 0 0 100vmax #100d275c,inset 0 0 15px #af50ff26;pointer-events:none}
+.rv .re-dock {flex:none;width:min(560px,94%);position:relative;color:var(--text);isolation:isolate}
+.rv .re-input {padding:10px;border-radius:19px;border:1px solid var(--edge);background:var(--rv-mist);backdrop-filter:blur(30px);box-shadow:0 8px 26px #0003,0 0 0 3px #120e1c49}
+.rv .re-input:focus-within {border-color:var(--brand-violet);box-shadow:0 5px 22px #0003,0 0 0 3px var(--rv-tint)}
+.rv .re-input textarea {display:block;resize:none;box-sizing:border-box;width:100%;padding:2px 6px 6px;color:var(--text);background:transparent;outline:none;font:inherit;line-height:20px;min-height:30px;max-height:min(110px,14dvh);border:0;scrollbar-width:thin}
+.re-input textarea::placeholder {color:var(--rv-dim);opacity:1}
+.re-controls {display:flex;gap:8px;align-items:center;padding-left:4px}
+.rv .re-controls .rv-model {font-size:13px;font-weight:600;white-space:nowrap;gap:5px}
+.rv .re-controls small {line-height:1.2}
+.rv .re-apply {background:var(--brand-violet);color:var(--brand-ink);padding:0 14px;min-height:38px;white-space:nowrap;border-radius:11px;box-shadow:inset 0 -2px 0 #0002;gap:6px;margin-left:auto;font-size:13px;font-weight:650}
+.rv .re-apply svg {width:15px;height:15px}
+.rv .re-apply:disabled {opacity:1;background:color-mix(in srgb,var(--brand-violet) 45%,var(--panel));color:var(--text);box-shadow:none}
+.rv .re-apply:enabled:hover {background:color-mix(in srgb,var(--brand-violet) 82%,white)}
+.rv .re-dock [role=status],.rv .re-hint {position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);background:var(--panel);border-radius:12px;padding:8px 12px;display:flex;gap:6px;align-items:center;max-width:100%;width:max-content;font-size:12px;box-shadow:0 2px 10px #0002}
+.rv .re-hint:enabled:hover {background:var(--panel);color:var(--lavender)}
+.rv .re-dock [role=status] button {color:var(--lavender);font-size:12px}
+.rv[data-full=true] .rv-stage {padding:0 0 54px}
+.rv[data-full=true] .rv-stage:has(.rv-full) {padding:0}
+.rv[data-full=true] .re-viewport {width:100%}
+@container (max-width:980px) {
+  .rv .rv-stage .re-dock {width:min(560px,calc(100% - 208px));margin-right:clamp(0px,calc(970px - 100cqw),178px)}
+  .rv .re-zoom {gap:0;right:12px}
+}
+@container (max-width:620px) {
+  .rv .rv-stage .re-dock {width:95%;margin:0}
+  .rv[data-full=false] .rv-stage .re-zoom {position:relative;bottom:auto;right:auto;align-self:flex-end;margin-right:2.5%;order:3;flex:none}
+}
+@media (max-width:760px) {
+  .rv .rv-stage {padding:6px 0 9px;gap:6px}
+  .rv .re-history {height:32px;padding:0 46px 0 6px}
+  .rv .re-history img {width:28px;height:28px}
+  .rv .re-history button:last-of-type {padding:0 4px;font-size:11px}
+  .rv .re-zoom>button {height:28px}
+  .rv .rv-tools>button {height:66px;padding:8px 10px;font-size:13px}
+  .rv .re-dock {width:95%}
+  .rv .re-input {padding:6px 8px;border-radius:15px}
+  .rv .re-input textarea {font-size:13px;max-height:56px}
+  .rv .re-controls {gap:4px;padding:0}
+  .rv .re-controls .rv-model {font-size:11px;gap:3px}
+  .rv .re-controls small {font-size:10px}
+  .rv .re-apply {min-height:32px;padding:0 8px;font-size:11px;gap:4px}
+}
+@media(max-height:570px) {
+  .rv[data-edit=true] .rv-scroll {flex:none}
+  .rv .rv-stage {overflow:auto}
+  .rv .re-viewport {min-height:86px}
+}
+@container (max-width:370px) {
+  .rv .re-controls {flex-wrap:wrap}
+  .rv .re-controls small {max-width:58px}
+  .rv .re-apply svg {display:none}
+}

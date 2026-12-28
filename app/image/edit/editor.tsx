@@ -3,7 +3,7 @@ import { useCopy } from '../../i18n'
 
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import Link from 'next/link'
-import {imageTools,type ImageTool} from '../../../lib/image-tools'
+import {imageTools} from '../../../lib/image-tools'
 import {useAppearance} from '../../appearance-settings'
 import {storeMedia} from '../../assets/media-store'
 import {asBlob,composite,layer,openImage,surface,thumbnail,type Project,type Layer} from './projects'
@@ -28,7 +28,7 @@ function settings(tool:Effect):Adjustment{
     hard:false,back:false,grade:{},grain:1,blend:'Screen',
     position:key?{x:0,y:0}:center,color:'#ffffff',text:'',extra:[]}
 }
-type Props={project:Project,initialTool?:ImageTool,owner:string|null,save:(p:Project)=>void,warning:string,remove:()=>void,close:()=>void}
+type Props={project:Project,initialTool?:Effect,owner:string|null,save:(p:Project)=>void,warning:string,remove:()=>void,close:()=>void}
 export function Editor({project,initialTool,owner,save,warning,close,remove}:Props) {
   const ui=useCopy()
   useAppearance()

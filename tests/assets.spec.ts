@@ -1,6 +1,44 @@
 import { expect, test } from '@playwright/test'
 import path from 'node:path'
 
+test('My renders separates a saved result from three Muse references and an element',async({page})=>{
+  await page.goto('/image?model=muse-image-2.0')
+  await page.getByRole('button',{name:'References',exact:true}).click()
+  await page.getByLabel('Import reference images').setInputFiles(['iris','concrete','portrait'].map(id=>'public/studies/'+id+'.webp'))
+  await expect(page.locator('.attached-refs img')).toHaveCount(3)
+  const panel=page.getByRole('region',{name:'Reference library'})
+  await panel.getByRole('button',{name:'Elements',exact:true}).click()
+  await panel.getByRole('button',{name:'New element'}).click()
+  await panel.getByLabel('Name',{exact:true}).fill('Studio prop')
+  await panel.getByRole('button',{name:'Save element'}).click()
+  await expect(panel.getByRole('button',{name:/^Studio prop/})).toBeVisible()
+  await page.route('**/api/studio/image?id=result',route=>route.fulfill({path:'public/studies/chrome.webp'}))
+  await page.evaluate(()=>localStorage.setItem('esquisse.gallery.v1.result',JSON.stringify({
+    id:'result',prompt:'Saved result',createdAt:new Date().toISOString(),model:'Muse',quote:{}
+  })))
+  await page.goto('/assets')
+  const rail=page.locator('.al-rail')
+  const tiles=page.locator('.al-tile')
+  await expect(rail.locator('button span').first()).toHaveText('My renders')
+  await expect(rail.locator('button span')).toHaveText(['My renders','Projects','Favourites','Elements','My imports','Trash','Images','Video','Audio','Enhanced'])
+  await expect(rail.getByRole('button',{name:'My renders 1'})).toBeVisible()
+  await expect(tiles).toHaveCount(1)
+  await page.getByRole('button',{name:'Preview Saved result'}).hover()
+  await page.getByRole('button',{name:'Favourite Saved result'}).click()
+  await expect(rail.getByRole('button',{name:'Favourites 1'})).toBeVisible()
+  await rail.getByRole('button',{name:'My imports 3'}).click()
+  await expect(page).toHaveURL(/section=imports$/)
+  await page.reload()
+  await expect(page.getByRole('heading',{name:'My imports'})).toBeVisible()
+  await expect(tiles).toHaveCount(3)
+  for(const name of ['iris','concrete','portrait'])await expect(page.getByRole('button',{name:'Preview '+name+'.webp'})).toBeVisible()
+  await rail.getByRole('button',{name:'Elements 1'}).click()
+  await expect(page.getByRole('button',{name:'Preview Studio prop'})).toBeVisible()
+  await rail.getByRole('button',{name:'My renders 1'}).click()
+  await expect(tiles).toHaveCount(1)
+  await expect(page.getByRole('button',{name:'Preview Saved result'})).toBeVisible()
+})
+
 test('video, audio and editor exports open from their library sections',async({page})=>{
   await page.goto('/assets')
   await expect(page.getByRole('heading',{name:'Your renders will appear here'})).toBeVisible()
@@ -18,14 +56,18 @@ test('video, audio and editor exports open from their library sections',async({p
   await page.getByRole('status',{name:''}).filter({hasText:'Saved to My renders'}).click()
   await expect(page.getByRole('heading',{name:'Enhanced',exact:true})).toBeVisible()
   await expect(page.getByRole('button',{name:'Preview Esquisse upscale.png'})).toBeVisible()
+  await rail.getByRole('button',{name:'My renders 1'}).click()
+  await expect(page.getByRole('button',{name:'Preview Esquisse upscale.png'})).toBeVisible()
+  await expect(rail.getByRole('button',{name:'My imports 2'})).toBeVisible()
 })
 
-test('My renders keeps imported media, favourites, projects and trash across navigation',async({page})=>{
+test('My imports keeps imported media, favourites, projects and trash across navigation',async({page})=>{
   await page.goto('/assets')
   const rail=page.getByRole('complementary',{name:'Render library navigation'})
   await expect(page.getByRole('button',{name:'Import media',exact:true})).toBeVisible()
   await page.getByLabel('Import media files').setInputFiles(['iris','concrete'].map(id=>path.resolve('public/studies/'+id+'.webp')))
   const first=page.getByRole('button',{name:'Preview iris.webp'})
+  await expect(page.getByRole('heading',{name:'My imports'})).toBeVisible()
   await expect(first).toBeVisible()
   await first.hover()
   await page.getByRole('button',{name:'Favourite iris.webp',exact:true}).click()
@@ -52,6 +94,8 @@ test('My renders keeps imported media, favourites, projects and trash across nav
   await first.hover()
   await page.getByRole('button',{name:'Restore iris.webp'}).click()
   await rail.getByRole('button',{name:/My renders/}).click()
+  await expect(page.getByRole('heading',{name:'Your renders will appear here'})).toBeVisible()
+  await rail.getByRole('button',{name:'My imports 2'}).click()
   await page.getByRole('searchbox',{name:'Search assets'}).fill('iris')
   await expect(first).toBeVisible()
   await expect(page.getByRole('article')).toHaveCount(1)
@@ -144,8 +188,11 @@ test('Model, date, prompt and likes include locally saved Music Studio takes',as
       const req=indexedDB.open('esquisse-music',1)
       req.onsuccess=()=>{
         const tx=req.result.transaction('takes','readwrite')
-        tx.objectStore('takes').put({id:'music-test',script:'Café melody',date:new Date(2024,2,12,12).toISOString(),
-          music:{model:'MiniMax Music 2.6',prompt:'Café melody',lyrics:'Blue sky'},settings:{format:'wav'},audio,liked:true})
+        const track={id:'music-test',script:'Café melody',date:new Date(2024,2,12,12).toISOString(),
+          music:{model:'MiniMax Music 2.6',prompt:'Café melody',lyrics:'Blue sky'},settings:{format:'wav'},audio,liked:true}
+        tx.objectStore('takes').put(track)
+        tx.objectStore('takes').put({...track,id:'second',script:'Ocean',date:new Date(2025,2,12,12).toISOString(),
+          music:{model:'Other',prompt:'Ocean'},liked:false})
         tx.oncomplete=()=>{req.result.close();resolve()}
         tx.onabort=()=>reject(tx.error)
       }
@@ -154,7 +201,6 @@ test('Model, date, prompt and likes include locally saved Music Studio takes',as
   })
   await page.reload()
   await expect(page.getByRole('button',{name:'Preview Café melody'})).toBeVisible()
-  await page.getByLabel('Import media files').setInputFiles('public/media/wave.mp4')
   await expect(page.locator('.al-tile')).toHaveCount(2)
   const search=page.getByRole('searchbox',{name:'Search assets'})
   for(const term of ['blue sky','2024-03-12','12/03/2024','cafe minimax']){
@@ -168,7 +214,7 @@ test('Model, date, prompt and likes include locally saved Music Studio takes',as
   await controls.getByRole('button',{name:'All models'}).click()
   await controls.getByLabel('MiniMax Music 2.6').check()
   await expect(page.locator('.al-tile')).toHaveCount(1)
-  await controls.getByLabel('Import',{exact:true}).check()
+  await controls.getByLabel('Other',{exact:true}).check()
   await expect(page.locator('.al-tile')).toHaveCount(2)
   await controls.getByRole('button',{name:'Liked'}).click()
   await expect(page.locator('.al-tile')).toHaveCount(1)

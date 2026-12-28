@@ -4,9 +4,10 @@ import { useCopy } from '../../i18n'
 import {useEffect,useRef,useState} from 'react'
 import dynamic from 'next/dynamic'
 import {authClient} from '../../../lib/auth-client'
-import type {ImageTool} from '../../../lib/image-tools'
+import type {Effect} from './effects'
 import {defaultImageModel,studioImageModels,type StudioModelId} from '../../../lib/studio-image-models'
 import {Navigation} from '../../navigation'
+import {asset} from '../../gallery'
 import {ModelPicker} from '../model-picker'
 import {createProject,projects,type Project} from './projects'
 import {Icon} from './icons'
@@ -19,7 +20,7 @@ const examples=[
   ['Relight','concrete'],['Inpaint','coupe'],['Layer decomposition','portrait'],['Edit text','wave'],['Effects','iris'],
 ]
 
-type Props={initialTool?:ImageTool}
+type Props={initialTool?:Effect}
 export function Layers(props:Props){
   const ui=useCopy()
   const session=authClient.useSession()
@@ -65,6 +66,13 @@ function Library({initialTool,owner}:Props&{owner:string|null}) {
         const found=list.find(p=>p.id===query.get('project'))
         if(found)setCurrent(found)
         else if(query.has('project')){setCurrent(undefined);setError('Project unavailable in this browser.')}
+        else if(initialTool&&query.has('tool')&&location.hash.startsWith('#render=')){
+          const id=new URLSearchParams(location.hash.slice(1)).get('render')
+          const res=await fetch(asset('image',id??''))
+          if(!res.ok){if(active)setError(ui('Could not load this render.','Impossible de charger ce rendu.'));return}
+          const p=await createProject(await res.blob(),'Esquisse · '+id?.slice(0,8),requested?.id??defaultImageModel.id)
+          if(active&&location.search===search)setCurrent(p)
+        }
         else if(initialTool&&query.has('tool')){
           const blob=await fetch('/studies/portrait.webp').then(r=>r.blob())
           const p=await createProject(blob,'Backlit portrait',requested?.id??defaultImageModel.id)

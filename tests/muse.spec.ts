@@ -17,7 +17,8 @@ for (const width of [1156,390]) test('Muse has only the supported controls at '+
   await expect(dock.locator('.format-panel strong')).toHaveText(['1K','2K'])
   await dock.getByRole('menuitemradio',{name:'2K'}).click()
   await dock.getByRole('button',{name:'Aspect ratio: 1:1'}).click()
-  await expect(dock.locator('.format-panel strong')).toHaveCount(11)
+  await expect(dock.getByRole('menuitemradio')).toHaveCount(11)
+  await expect(dock.getByRole('menuitem',{name:/Custom size/})).toBeVisible()
   await dock.getByRole('menuitemradio',{name:'Auto'}).click()
   await expect(dock.locator('.model-trigger')).toHaveText(viaToAPIs?['Muse Image 2.0','2K','Auto']:['Muse Image 2.0','Auto'])
   await dock.getByRole('button',{name:'More images'}).click()
@@ -76,7 +77,7 @@ if (!viaToAPIs) test('Meta submits once, keeps separate references, and stores o
     expect(calls).toHaveLength(1)
     expect(calls[0]).toMatchObject({url:'https://api.meta.ai/v1/images/generations',auth:'Bearer fixture',
       body:{model:museModel.id,n:2,output_format:'png',size:'2048x1152',prompt:'Glass'}})
-    expect(Buffer.from(imageFor(q.id)!)).toEqual(png)
+    expect(Buffer.from((await imageFor(q.id))!)).toEqual(png)
     const ref={id:randomUUID(),name:'test.png',kind:'Image' as const,digest:createHash('sha256').update(png).digest('hex')}
     const edit=quoteFor('Auto',museModel.id,'png',[ref,{...ref,id:randomUUID()}],defaults,pilot)
     await generate(edit.id,'Edit',[encoded,encoded])
@@ -116,8 +117,9 @@ if (viaToAPIs) test('ToAPIs submits each slot once, reuses uploads and keeps the
       expect(auth).toBe('Bearer fixture')
       if(url.pathname==='/v1/uploads/images') {
         uploads++
-        expect((init?.body as FormData).get('file')).toBeTruthy()
-        return Response.json({data:{url:'https://files.toapis.com/ref.png'}})
+        const file=(init?.body as FormData).get('file') as File
+        expect(file).toBeTruthy()
+        return Response.json({data:{url:'https://files.toapis.com/'+file.name}})
       }
       if(init?.method==='POST') {
         requests++
@@ -131,7 +133,8 @@ if (viaToAPIs) test('ToAPIs submits each slot once, reuses uploads and keeps the
         }
         if(body.prompt==='bad download')return Response.json({id:'failed_download',status:'completed',
           billing:{status:'settled',cost_usd:'0.0048'},result:{data:[{url:'https://unexpected.test/out.png'}]}})
-        expect(body).toMatchObject({model:'muse-image-2',resolution:'2K',size:'auto',n:1,image_urls:['https://files.toapis.com/ref.png']})
+        expect(body).toMatchObject({model:'muse-image-2',resolution:'2K',size:'auto',n:1,prompt:'Edit @Image2 with @Image1',
+          image_urls:['https://files.toapis.com/reference-1.png','https://files.toapis.com/reference-2.png']})
         ids.push(body.client_business_id)
         return Response.json({id:'job_'+ids.length,status:'queued'})
       }
@@ -140,14 +143,19 @@ if (viaToAPIs) test('ToAPIs submits each slot once, reuses uploads and keeps the
         rechecking?{status:'settled',cost_usd:'0.007200'}:undefined
       return Response.json({id,status:'completed',billing,result:{data:[{url:'https://files.toapis.com/out.png'}]}})
     }
-    const q=quoteFor('Auto',museModel.id,'png',[ref],{...defaults,resolution:'2K',count:2},pilot)
+    const blue=await sharp({create:{width:24,height:24,channels:3,background:'blue'}}).png().toBuffer()
+    const secondRef={...ref,id:randomUUID(),digest:createHash('sha256').update(blue).digest('hex')}
+    const q=quoteFor('Auto',museModel.id,'png',[ref,secondRef],{...defaults,resolution:'2K',count:2},pilot)
     expect(q).toMatchObject({supplier:'ToAPIs',totalCents:1.44})
-    const result=await generate(q.id,'Edit',[png.toString('base64')])
+    const raw='Edit @image2 with @Image1'
+    const inputs=[png.toString('base64'),blue.toString('base64')]
+    const result=await generate(q.id,raw,inputs)
+    expect(result).toMatchObject({prompt:raw})
     expect(result).toMatchObject({providerRequestId:'job_1',chargedCents:0,variations:[{providerRequestId:'job_2'}]})
-    expect(await generate(q.id,'Edit',[png.toString('base64')])).toEqual(result)
+    expect(await generate(q.id,raw,inputs)).toEqual(result)
     expect(ids).toEqual([q.id+'-1',q.id+'-2'])
-    expect([uploads,downloads,requests]).toEqual([1,2,2])
-    expect(Buffer.from(imageFor(q.id)!)).toEqual(png)
+    expect([uploads,downloads,requests]).toEqual([2,2,2])
+    expect(Buffer.from((await imageFor(q.id))!)).toEqual(png)
     expect(studioReport(db())).toMatchObject({margin:null,library:{images:2,owned:2,creators:1},
       totals:{requested:2,delivered:2,pending:1,checkable:1,debit:0,cost:6500,estimate:14400}})
     rechecking=true
@@ -230,8 +238,10 @@ test('Muse asks before sending the prompt and respects cancellation', async ({pa
   expect(messages[0]).toContain(museSupplier)
   expect(messages[0]).toContain(viaToAPIs?'$0.0096':'$0.02')
   expect(submissions).toBe(0)
+  const refreshed=page.waitForResponse(r=>r.url().endsWith('/api/studio/quote')&&submissions===1)
   await generate.click()
-  await expect.poll(()=>submissions).toBe(1)
+  await refreshed
+  expect(submissions).toBe(1)
 })
 
 test('switching from Muse to automatic routing keeps the draft and cannot charge the supplier',async({page})=>{

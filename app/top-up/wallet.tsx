@@ -23,7 +23,7 @@ function Estimates({amount}:{amount:number}){
 export function Wallet(){
   const {data,isPending}=authClient.useSession()
   if(isPending)return <main className="tu-page" aria-busy="true"/>
-  return <StudioFunds key={data?.user.id??'guest'} signedIn={!!data}><LegacyWallet/></StudioFunds>
+  return <StudioFunds key={data?.user.id??'guest'} userId={data?.user.id}><LegacyWallet/></StudioFunds>
 }
 
 function LegacyWallet(){

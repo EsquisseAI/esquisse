@@ -4,7 +4,7 @@ Start with [open tasks](https://github.com/EsquisseAI/esquisse/issues?q=is%3Aiss
 
 ## Run and verify
 
-Before pushing, review the README and update it in the same change when the user workflow, setup, project status or documentation links change.
+Keep the root README stable. Change it only when the project owner explicitly requests a README edit. Document workflow changes in the relevant [guide](docs/index.md), setup changes in [CONTRIBUTING.md](CONTRIBUTING.md) and release announcements in `docs/releases/`.
 
 Use Node.js 24 LTS and the pnpm version pinned in `package.json`. Run from the repository root.
 

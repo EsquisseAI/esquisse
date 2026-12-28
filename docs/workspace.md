@@ -1,0 +1,41 @@
+# Workspace and community
+
+[All guides](index.md) · [Open Esquisse](https://esquisse.top)
+
+## Help, profile and languages
+
+Open **Account → Help Center** to browse the studio guides in a new tab. Agents can fetch `/creator-hub/help-center/llms.txt` from the studio origin for a list of public Markdown articles. Search and the Ask AI preview use the local guides without sending queries to a model.
+
+**Account → View profile** shows projects, Shots and achievements. Select the location row below **Achievements** to edit it in place. Press Enter to save or Escape to cancel. Use **Add social links** to enter a handle or profile URL, a Discord username or a website. Clear a field and save to remove it. Social links and portfolio selections stay in this browser under the signed-in account. Use the eye button to preview the profile. Discussions stay in the Forum.
+
+**Account → Language** lets you choose English, French, Spanish, Japanese, Korean, German, Simplified Chinese or Brazilian Portuguese. The setting applies across tabs on the same origin. The Creator Hub includes 50 searchable guides in all eight languages. Some Studio labels still appear in English. Changing the language leaves your prompts, model names and payment currency unchanged.
+
+For a localized guide index, append a language code to the Markdown index URL, for example `/creator-hub/help-center/llms.txt?lang=ja`. The available codes are `en`, `fr`, `es`, `ja`, `ko`, `de`, `zh-CN` and `pt-BR`. The index links to each guide in the requested language.
+
+## Personalize the interface
+
+**Account → Customize interface (WIP)** changes the current page immediately and remembers your choices across the site in this browser. Place the navigation at the top, bottom, left or right. The bottom bar floats above the screen edge. The left sidebar shows labels and the floating right toolbar starts with icons only. The logo and account controls move with the bar. Use the panel icon after Search to switch between labels and clickable icons. Each edge remembers its mode independently. On smaller screens, sidebars start as icons and expand over the page until you tap outside. Ctrl/⌘ K opens search in either mode. Themes change the accent, background, typography, spacing and corners while keeping your navigation and content width. The logo follows the accent. Minimize the panel to inspect the page. Undo changes restores the appearance from when you opened the panel. Restore default appearance returns to Esquisse.
+
+**Edit & save layouts** opens the optional [full appearance page](https://esquisse.top/appearance) in another tab. Preview Home, Affiliate program, Help Center, Image, Video, Audio or Community at desktop and mobile sizes. Expand the preview or choose **Structure** to jump from a diagram of the current style to a setting. Open **Section order** to drag the ten sections, use the arrow keys, or select a section and move it one step at a time. Home and Search stay at the ends. Toggle **Icons only** independently for all four edges. Named layouts include these choices. Choose from nine typography options, including six locally hosted Fontsource families. Choose one of six theme cards or set the accent, background and text separately. Each accepts three or six hex digits, a color picker and, in supported browsers, a screen eyedropper. Adaptive text follows the background. If a custom combination has low contrast, use the suggested adjustment to return to adaptive text. The editor keeps its controls legible while you experiment. **Content width** keeps the page’s own width on Auto, centers it at up to 1,040 px on Focused, or lets you set a limit from 960 to 1,800 px.
+
+Both views apply changes immediately in this browser. **My layouts** saves named snapshots separately. Reapply saved layouts from the quick panel. In the full editor, select a layout to reuse it, rename it, replace it with the current settings or remove it. Replacement and removal ask for confirmation. Undo and Reset affect the active appearance only. Layouts stay in local browser storage on this origin and are lost if you clear site data.
+
+## Community and packs
+
+**Community → Discord** opens a channel guide with example conversations and the server invite. **Community → Discovery** goes straight to the existing feed at `/community#discovery`.
+
+**Community → Packs (WIP)** opens the public catalog at `/packs`. Guests can preview packs and compose drafts. All accounts can create, import, follow creators and save favorites. Trending ranks imports and favorites over seven days. The separate Library also opens from My renders and the partner dashboard. The catalog includes eight examples. Image, Video, Audio, Agentic and Mixed currently filter the catalog. Dedicated editors and cross-tool workflows are deferred.
+
+Combine up to 16 resources with up to six optional public Shots. Resources include Image, Video, Music and Régie prompts, guides and HTTPS links. Write `{{product}}` to add an editable field. Drafts open without submitting a job. Audio samples come from the studio collection. Private uploads, custom LoRAs and executable workflows are excluded. Creators can allow remixes of public packs. A remix starts private and credits its source.
+
+New packs default to an unlisted link. Publishing lists a pack in Community Packs. Private mode blocks new imports and keeps existing copies accessible. Old links stay unlisted. The public alias is a display label. Following uses the actual account. Affiliate simulation is optional and off by default. On an enabled pack such as `/r/lumen`, new accounts created after an import click can be associated with the creator on first import in the same tab within one hour. No balance or commission is paid.
+
+## Shots and discussions
+
+**Community → Shots** opens the gallery. Use **Discovery** to browse one shot at a time by scrolling, swiping or using the arrow keys. Search, filter by orientation or source and sort by title. Select a thumbnail for the full media, references, prompt and file details. Use the left and right arrow keys to browse the filtered set. Escape returns to the grid. **Recreate** opens an editable draft in Image or Video without submitting a job. Sample clips have suggested prompts. Original prompts and settings are reused when available. **Upscale** opens the selected media in the local enlargement tool. Public samples have shareable links and comments. Only signed-in users can comment or delete their own comments. **My Favorites** saves hearts locally for each account or guest browser. **Publish shot** opens the profile selection on this device. These shots are private. The gallery also includes the Studio studies, [motion samples](../public/motion/credits.md) and [effects previews](../public/effects/credits.md).
+
+**Community → Forum** shows the 100 latest discussions across public communities. Use **Explore** or a community name to enter a dedicated feed. **New post** appears only there. Signed-in creators can post, attach a public gallery shot, reply, vote and delete their own messages. The server requires a valid community in the request URL for posts. Joining is optional. Public posts use a generated alias. Deleting a post also deletes its replies and votes. Each post accepts up to 200 replies.
+
+**Start a community** creates a public community and adds its creator as owner. The owner can edit the description and rules. Signed-in memberships persist on the server. Guest follows, recent communities, saved posts and custom feeds are local to this browser. Home sorts by recent activity, Popular by vote score and New by posting time. The social account menu links to the creator profile and filters the latest discussions by your posts and replies.
+
+**Community → Our GitHub** or **More → GitHub** opens the [open-source project page](https://esquisse.top/more/github). Explore the roadmap, compare the 1K and 4K example quotes, inspect the pricing code and copy the local setup commands. The example runs without sending a generation request. **More** also features Documentation in a new tab, with shortcuts to Pricing, Status, Affiliate Program and Enterprise. The affiliate preview is also available in Community.

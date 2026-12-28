@@ -14,6 +14,7 @@ test('gallery filters combine, clear and use saved activity', async ({page}) => 
   await page.getByRole('button',{name:'Downloaded',exact:true}).click()
   await expect(gallery.getByRole('article')).toHaveCount(0)
   await page.getByRole('button',{name:'Clear filters'}).click()
+  await gallery.getByRole('button',{name:'Open Evening light'}).hover()
   const download = page.waitForEvent('download')
   await gallery.getByRole('link',{name:'Download PNG'}).click()
   await download

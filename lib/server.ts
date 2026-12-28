@@ -1,4 +1,6 @@
 import { museUnavailable, submitMuse } from './muse-provider'
+import { missingImage } from './image-mentions'
+import {claimTrial,trialCost,trialOwner} from './muse-trial'
 import { initializeMuseCosts, museMeter } from './muse-costs'
 import {initializeWallet,reserveMuse,settleMuse,unitMicros,walletFor} from './studio-wallet'
 import { museModel, museSupplier, museCost, imageModel, isStudioImage, sampleCost } from './studio-image-models'
@@ -56,9 +58,11 @@ export function db() {
 export class StudioError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
-export function quoteFor(format: Format, model: ImageModelId = 'demo', fileFormat: FileFormat = 'png', references?: ReferenceInfo[], settings: ImageSettings = defaults, userId: string | null = null, api = false): Quote {
+export function quoteFor(format: Format, model: ImageModelId = 'demo', fileFormat: FileFormat = 'png', references?: ReferenceInfo[], settings: ImageSettings = defaults, userId: string | null = null, api = false, trial=false): Quote {
   const simulated = isStudioImage(model)
   const muse = model===museModel.id
+  if (settings.exactSize!==undefined && (!muse || format!=='Auto'))
+    throw new StudioError(400,'Use exact dimensions only with Muse and no preset aspect ratio.')
   if (muse && (api || fileFormat!=='png')) throw new StudioError(400,'Muse is available in Image Studio with PNG output only.')
   const live = !simulated && model !== 'demo'
   const nano = isNanoRoute(model) ? nanoRoutes[model] : undefined
@@ -77,7 +81,12 @@ export function quoteFor(format: Format, model: ImageModelId = 'demo', fileForma
   const quote: Quote = { id: randomUUID(), format, modelId: model, ...(api ? {api: true} : {}), ...(nano ? {supplier: nano.supplier, estimated: nano.estimated} : {}), ...(muse ? {supplier:museSupplier} : {}), rate: muse ? museSupplier.toLowerCase()+'-muse-image-2.0-usd-v1' : nano ? model + '-' + supplierVersion : live ? fluxRate : 'demo-v1', currency: simulated || live || api ? 'USD' : 'EUR', providerCents,
     ...(isFalModel(model) ? {supplier:'fal', rate:'fal-' + model + '-v1'} : {}),
     settings:allowed, studioCents, fileFormat, ...(references?.length ? {references} : {}), taxCents: 0, totalCents: providerCents === null ? null : providerCents + studioCents, expiresAt: new Date(Date.now() + 900_000).toISOString() }
-  const wallet=muse?walletFor(userId):undefined
+  if(trial){
+    if(!muse||!trialOwner(db(),userId))throw new StudioError(403,'Muse trial unavailable.')
+    quote.trialCredits=trialCost(allowed.resolution,allowed.count)
+    quote.rate+='-trial-v1'
+  }
+  const wallet=muse&&!trial?walletFor(userId):undefined
   if(wallet){
     quote.wallet=wallet
     const total=unitMicros(allowed.resolution)*allowed.count
@@ -109,8 +118,15 @@ export function receiptFor(id: string): Receipt | undefined {
   const row = db().prepare('SELECT receipt FROM jobs WHERE id = ? UNION ALL SELECT receipt FROM variations WHERE id = ?').get(id,id)
   return row && displayReceipt(JSON.parse(String(row.receipt)))
 }
-export function imageFor(id: string) {
-  return db().prepare('SELECT image FROM jobs WHERE id = ? UNION ALL SELECT image FROM variations WHERE id = ?').get(id,id)?.image as Uint8Array | undefined
+export async function imageFor(id: string) {
+  const sql = db()
+  const bytes = sql.prepare('SELECT image FROM jobs WHERE id = ? UNION ALL SELECT image FROM variations WHERE id = ?').get(id,id)?.image as Uint8Array | undefined
+  if (!bytes || bytes.length) return bytes
+  // Only the storage worker can clear a blob, atomically with marking its verified copy ready.
+  const ref = sql.prepare("SELECT object_key,digest,size FROM studio_objects WHERE id=? AND state='ready'").get(id)
+  if (!ref) throw Error('Missing private image reference')
+  const {readObject} = await import('./private-images')
+  return readObject(String(ref.object_key),String(ref.digest),Number(ref.size))
 }
 function replay(receipt: Receipt, prompt: string) {
   if (receipt.prompt !== prompt) throw new StudioError(409, 'This quote was already used for a different prompt.')
@@ -175,7 +191,7 @@ async function generatePilotImage(route: NanoRoute | FalModelId | typeof museMod
   if (quote.api && !connection.prepare("SELECT 1 FROM image_supplier_channels WHERE version=? AND supplier=? AND api='enabled'").get(supplierVersion,quote.supplier!))
     throw new StudioError(403, 'Supplier unavailable through the Esquisse API.')
   const userId = owner ? String(owner.user_id) : null
-  if(route===museModel.id && quote.wallet!==walletFor(userId))
+  if(route===museModel.id && (quote.trialCredits ? !trialOwner(connection,userId) : quote.wallet!==walletFor(userId)))
     throw new StudioError(409,'Studio billing changed. Refresh the quote.')
   if(route===museModel.id && quote.supplier!==museSupplier)
     throw new StudioError(409,'Muse supplier changed. Refresh the quote before generating.')
@@ -193,6 +209,8 @@ async function generatePilotImage(route: NanoRoute | FalModelId | typeof museMod
       throw new StudioError(402, 'Insufficient Esquisse API credit.')
     claim = connection.prepare("INSERT OR IGNORE INTO nano_attempts VALUES (?,?,?,'pending',?)")
       .run(quote.id, prompt, Date.now(), 'Generating via ' + quote.supplier + '…')
+    if(claim.changes && quote.trialCredits && !claimTrial(connection,userId!,quote))
+      throw new StudioError(402,'Muse trial limit reached. Refresh your balance or switch to simulation.')
     if(claim.changes && quote.wallet){
       const problem=reserveMuse(connection,userId!,quote)
       if(problem)throw new StudioError(402,problem)
@@ -251,11 +269,14 @@ async function referenceImage(images: Buffer[], live: boolean) {
   } catch { throw new StudioError(400, 'Choose a valid reference image.') }
 }
 
-export async function generate(id: string, prompt: string, images: string[] = [], api = false) {
+export async function generate(id: string, prompt: string, images: string[] = [], api = false,confirmedTrialOwner:string|null=null) {
   const row = db().prepare('SELECT payload FROM quotes WHERE id = ?').get(id)
   if (!row) throw new StudioError(404, 'Quote not found.')
   const quote: Quote = JSON.parse(String(row.payload))
   if (Boolean(quote.api) !== api) throw new StudioError(403, 'Use the endpoint that issued this quote.')
+  if(quote.trialCredits && (!confirmedTrialOwner || !canAccessRender(id,confirmedTrialOwner) || !trialOwner(db(),confirmedTrialOwner)))
+    throw new StudioError(403,'Confirm this Muse trial request with your verified account.')
+  if(!quote.trialCredits && confirmedTrialOwner)throw new StudioError(409,'Refresh the Muse quote.')
   const refs = quote.references ?? []
   const buffers = images.map(image => Buffer.from(image, 'base64'))
   if (refs.length !== buffers.length || buffers.some((b, i) => createHash('sha256').update(b).digest('hex') !== refs[i].digest))
@@ -268,7 +289,10 @@ export async function generate(id: string, prompt: string, images: string[] = []
     return statusFor(id)
   }
   if (Date.parse(quote.expiresAt) <= Date.now()) throw new StudioError(410, 'This quote has expired. Refresh it to get a new price.')
-  if (quote.modelId===museModel.id) return generatePilotImage(museModel.id,quote,prompt,buffers)
+  if (quote.modelId===museModel.id) {
+    if (missingImage(prompt,refs.length)) throw new StudioError(400,'A prompt mention has no matching reference image.')
+    return generatePilotImage(museModel.id,quote,prompt,buffers)
+  }
   if (!isStudioImage(quote.modelId) && quote.modelId !== 'demo') throw new StudioError(410,'This model is no longer available. Request a new quote.')
   if (isNanoRoute(quote.modelId) || isFalModel(quote.modelId)) return generatePilotImage(quote.modelId, quote, prompt, buffers)
   const reference = await referenceImage(buffers, quote.rate === fluxRate)

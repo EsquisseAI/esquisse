@@ -1,0 +1,104 @@
+.result-gallery .tile:has(.render-overlay) .tile-open img { display:block; transform:none }
+.render-overlay {
+  position:absolute; inset:0; container:render / size; pointer-events:none; color:white;
+  --glass:rgba(16,12,22,.58);
+}
+.render-overlay::before {
+  content:""; position:absolute; inset:0; background:linear-gradient(#0003,transparent 23%,transparent 68%,#0004);
+}
+.render-rail,.render-shortcuts,.render-select,.render-overlay::before {
+  position:absolute; opacity:0; transition:opacity .15s ease;
+}
+.tile:is(:hover,:has(:focus-visible,:popover-open)) .render-overlay :is(.render-rail,.render-shortcuts,.render-select),
+.render-overlay[data-selected=true] .render-select {opacity:1;pointer-events:auto}
+.tile:is(:hover,:has(:focus-visible,:popover-open)) .render-overlay::before {opacity:1}
+.render-rail,.render-shortcuts {display:flex;gap:4px;right:9px}
+.render-rail {top:9px;flex-direction:column}
+.render-shortcuts {bottom:9px;gap:4px}
+.result-gallery h2.render-day {display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:14px;font-weight:600;line-height:20px}
+.result-gallery>div+div .render-day {margin-top:24px}
+.render-day input {appearance:none;margin:0;width:19px;height:19px;border:2px solid var(--edge);border-radius:6px;cursor:pointer;display:grid;place-items:center}
+.render-day input:hover {border-color:var(--muted)}
+.render-day input:is(:checked,:indeterminate) {background:var(--brand-violet);border-color:var(--brand-violet)}
+.render-day input:is(:checked,:indeterminate)::before {content:"";width:9px;border-bottom:2px solid white}
+.render-day input:checked::before {height:5px;border-left:2px solid white;transform:translateY(-1px) rotate(-45deg)}
+.render-overlay :is(button,a) {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; color:white;
+  font-size:12px; font-weight:600; line-height:1; text-decoration:none; padding:0; border:0;
+}
+.render-rail :is(button,a),.render-shortcuts>button,.render-animate,.render-notice {
+  height:32px; border-radius:999px; background:var(--glass); backdrop-filter:blur(14px);
+  box-shadow:inset 0 0 0 1px #ffffff10; transition:background .14s;
+}
+.render-rail :is(button,a) {width:32px}
+.render-shortcuts :is(button,a) {padding:0 10px;letter-spacing:-.02em}
+.render-animate {display:flex;overflow:hidden}
+.render-animate a {padding-right:7px;background:transparent}
+.render-animate button {padding:0;width:30px;background:transparent}
+.render-animate button svg {width:12px;transform:rotate(90deg)}
+.render-overlay .render-animate :is(button,a):focus-visible {outline-offset:-2px}
+.render-shortcuts :is(button,a) svg {width:14px;height:14px}
+.render-overlay svg {width:15px;height:15px;flex:none}
+.render-overlay :is(button:enabled,a):hover {background:#151519df}
+.render-overlay :is(button,a,input):focus-visible {outline:2px solid white;outline-offset:1px}
+.render-overlay .render-rail button[aria-pressed=true] {background:var(--accent);color:var(--lavender)}
+.render-overlay .render-shortcuts :is(button:enabled,a):hover {background:var(--brand-violet);color:var(--brand-ink)}
+.render-animate button {border-left:1px solid #ffffff25}
+.render-animate button:hover {border-color:transparent}
+.render-select {
+  top:12px;left:10px;width:16px;height:16px;margin:0;cursor:pointer;appearance:none;
+  border:1.5px solid #fff9;border-radius:5px;background:#2223;box-shadow:0 1px 5px #0002;
+}
+.render-select:checked {background:var(--brand-violet);border-color:var(--brand-ink);color:var(--brand-ink)}
+.render-select:checked::after {content:"";position:absolute;inset:1px 4px 3px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.render-overlay[data-selected=true] {box-shadow:inset 0 0 0 2px var(--brand-violet);border-radius:inherit}
+.render-notice {position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:7px 10px;font-size:12px;white-space:nowrap}
+.render-popover {
+  position:fixed;inset:auto;margin:0;pointer-events:auto;background:#202023;color:white;
+  border:1px solid #ffffff20;border-radius:14px;padding:5px;box-shadow:0 10px 32px #0005;
+  max-height:calc(100dvh - 16px);overflow:auto;
+}
+.render-popover :is(button,a) {width:100%;justify-content:flex-start;gap:10px;min-height:36px;padding:0 11px;border-radius:9px;font-size:13px;font-weight:500}
+.render-popover .compact-action {display:none}
+.render-selection {display:flex;gap:4px}
+.render-selection button {background:var(--control);padding:4px 8px;border-radius:20px;font-size:12px}
+.render-selection button:hover {background:var(--edge)}
+@container render (width < 380px) {
+  .render-shortcuts .render-reuse {display:none}
+}
+@container render (width < 245px) {
+  .render-shortcuts :is(button,a) {padding:0 6px;font-size:11px;gap:4px}
+  .render-animate button {width:22px;padding:0}
+}
+@container render (width < 200px) {
+  .render-shortcuts :is(button,a) {font-size:10px;padding:0 5px}
+  .render-shortcuts :is(button,a) svg {width:11px}
+  .render-animate button {width:18px;padding:0}
+}
+@container render (width < 168px) {
+  .render-shortcuts span {display:none}
+  .render-shortcuts>button,.render-animate a {width:30px}
+}
+@container render (height < 196px) {
+  .render-rail,.render-shortcuts {right:6px;gap:3px}
+  .render-rail {top:6px}
+  .render-shortcuts {bottom:6px}
+  .render-rail :is(button,a),.render-shortcuts>button,.render-animate {height:27px}
+  .render-rail :is(button,a) {width:27px}
+}
+@container render (height < 166px) or (width < 146px) {
+  .render-rail :not(:last-child):is(button,a),.render-shortcuts {display:none}
+  .render-popover .compact-action {display:flex}
+  .render-rail {top:5px;right:5px}
+  .render-select {top:9px;left:7px}
+}
+@media (hover:none) {
+  .render-rail {opacity:1;pointer-events:auto}
+  .render-select {opacity:1;pointer-events:auto}
+  .render-rail :not(:last-child):is(button,a),.render-shortcuts {display:none}
+  .render-popover .compact-action {display:flex;min-height:42px}
+  .render-rail button:last-child {width:36px;height:36px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .render-overlay::before,.render-rail,.render-shortcuts,.render-select {transition:none}
+}

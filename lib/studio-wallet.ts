@@ -13,9 +13,14 @@ export function walletMode():WalletMode|undefined {
   if(mode==='local' && !process.env.ESQUISSE_PUBLIC_ORIGIN && !process.env.BETTER_AUTH_URL)return mode
   if(stancerSelected())return mode==='test'&&process.env.STANCER_SECRET_KEY?.trim().startsWith('stest_')?mode:undefined
   if(process.env.ESQUISSE_CHECKOUT_PROVIDER && process.env.ESQUISSE_CHECKOUT_PROVIDER!=='stripe')return
-  if(mode==='test' && process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_'))return mode
-  if(mode==='live' && process.env.STRIPE_SECRET_KEY?.startsWith('sk_live_') &&
-    process.env.STRIPE_WEBHOOK_SECRET && process.env.TOAPIS_API_KEY?.trim() &&
+  if(mode==='test' && /^(?:sk|rk)_test_.+/.test(process.env.STRIPE_SECRET_KEY??'')){
+    if(process.env.ESQUISSE_PUBLIC_ORIGIN && (!process.env.ESQUISSE_PUBLIC_ORIGIN.startsWith('https://') ||
+      process.env.BETTER_AUTH_URL!==process.env.ESQUISSE_PUBLIC_ORIGIN ||
+      !process.env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_')))return
+    return mode
+  }
+  if(mode==='live' && /^(?:sk|rk)_live_\S+$/.test(process.env.STRIPE_SECRET_KEY??'') &&
+    /^whsec_\S+$/.test(process.env.STRIPE_WEBHOOK_SECRET??'') && process.env.TOAPIS_API_KEY?.trim() &&
     process.env.ESQUISSE_PUBLIC_ORIGIN?.startsWith('https://') &&
     process.env.ESQUISSE_PUBLIC_ORIGIN===process.env.BETTER_AUTH_URL &&
     process.env.RESEND_API_KEY && process.env.ESQUISSE_MAIL_FROM && process.env.ESQUISSE_DATA_DIR &&
@@ -27,7 +32,7 @@ export function walletFor(id:string|null){
 }
 function budget(){
   const n=Number(process.env.ESQUISSE_MUSE_DAILY_CAP_CENTS)
-  return Number.isSafeInteger(n)&&n>0?n*10000:0
+  return Number.isSafeInteger(n)&&n>0&&Number.isSafeInteger(n*10000)?n*10000:0
 }
 
 const initialized=new WeakSet<DatabaseSync>()

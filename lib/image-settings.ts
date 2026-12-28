@@ -1,6 +1,7 @@
 import type { ImageModelId } from './image-formats'
 import { isNanoRoute, type NanoRoute } from './nano-routes'
 import type { FileFormat } from './types'
+import {museSize} from './muse-size'
 
 export const qualities = ['Auto', 'Low', 'Medium', 'High', 'Very high', 'Max'] as const
 export const resolutions = ['1K', '2K', '4K'] as const
@@ -9,6 +10,7 @@ export const backgrounds = ['Auto', 'Opaque', 'Transparent'] as const
 export const effortLevels = ['Low','Medium','High'] as const
 export type Resolution = typeof studioResolutions[number]
 export type ImageSettings = {
+  exactSize?:string
   quality: typeof qualities[number]; resolution: Resolution
   background: typeof backgrounds[number]; count: number
   effort?: typeof effortLevels[number]
@@ -37,11 +39,13 @@ export const imageCapabilities: Record<Exclude<ImageModelId,NanoRoute> | 'nano-b
 
 export function compatibleSettings(model: ImageModelId, file: FileFormat, input: ImageSettings): ImageSettings {
   const caps = imageCapabilities[isNanoRoute(model)?'nano-banana-pro':model]
+  const pixels=model==='muse-image-2.0' && museSize(input.exactSize)
   const transparentJpeg = file === 'jpeg' && input.background === 'Transparent'
   return {
     ...(model.startsWith('gpt-image-2.6-') ? {effort: input.effort && effortLevels.includes(input.effort) ? input.effort : 'High' as const} : {}),
     quality: caps.quality.includes(input.quality) ? input.quality : defaults.quality,
-    resolution: caps.resolution.includes(input.resolution) ? input.resolution : defaults.resolution,
+    ...(pixels?{exactSize:input.exactSize}:{}),
+    resolution: pixels ? pixels.resolution : caps.resolution.includes(input.resolution) ? input.resolution : defaults.resolution,
     background: caps.background.includes(input.background) && !transparentJpeg ? input.background : defaults.background,
     count: Number.isInteger(input.count) ? Math.min(caps.maxCount, Math.max(1, input.count)) : 1
   }
