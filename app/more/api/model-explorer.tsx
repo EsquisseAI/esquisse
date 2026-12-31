@@ -8,9 +8,9 @@ import { CatalogPrice, ModelCard } from './catalog-card'
 import './model-explorer.css'
 
 const categoryIcons = {'All models':'references', Image:'photo', Video:'camera', Workflow:'workflow', Audio:'audio', Models:'box'} as const
-const spotlight = ['MAGI-2','esquisse-bloom','esquisse-grain','motion','esquisse-ink']
+const spotlight = ['Nova Demo','esquisse-bloom','esquisse-grain','motion','esquisse-ink']
   .flatMap(id => entries.filter(item => item.id === id))
-const selection = [...spotlight, ...entries.filter(item => ['Kling 4.0','canvas'].includes(item.id))]
+const selection = [...spotlight, ...entries.filter(item => ['Atlas Demo','canvas'].includes(item.id))]
 const providers = [...new Set(entries.map(item => item.provider))].sort((a,b) => a.localeCompare(b,'en'))
 
 function ProviderFilter({selected,toggle}: {selected:string[]; toggle:(name:string)=>void}) {

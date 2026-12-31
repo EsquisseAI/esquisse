@@ -1,5 +1,5 @@
 import { Label } from '../i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { GalleryDateFilter, periodLabel, type Period } from '../image/gallery-date-filter'
 import { VideoIcon } from './video-media'
 import { videoModels } from './video-models'
@@ -33,9 +33,16 @@ export function HistoryControls({filters,change,layout,setLayout,size,setSize,mo
     document.addEventListener('pointerdown',dismiss)
     return () => document.removeEventListener('pointerdown',dismiss)
   },[menu])
+  const returning=useRef(false)
+  useLayoutEffect(()=>{
+    if(returning.current&&!pane){
+      returning.current=false
+      parentButton.current?.focus()
+    }
+  },[pane])
   function back() {
+    returning.current=true
     setPane(undefined)
-    requestAnimationFrame(() => parentButton.current?.focus())
   }
   const matches = models.filter(name => name.toLowerCase().includes(query.trim().toLowerCase()))
   return <div ref={root} className="gallery-controls vc-history-controls" onBlur={event => {

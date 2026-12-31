@@ -30,7 +30,7 @@ export function walletFor(id:string|null){
   const mode=walletMode()
   if(id && (mode==='live'||!isPilot(id)))return mode
 }
-function budget(){
+export function budget(){
   const n=Number(process.env.ESQUISSE_MUSE_DAILY_CAP_CENTS)
   return Number.isSafeInteger(n)&&n>0&&Number.isSafeInteger(n*10000)?n*10000:0
 }
@@ -62,7 +62,8 @@ export function unitMicros(resolution:string){
 export function walletSnapshot(db:DatabaseSync,owner:string,mode:WalletMode) {
   // Provider calls time out after ten minutes. A process crash must not lock
   // credit forever. A late save cannot capture a released hold.
-  db.prepare('UPDATE studio_holds SET captured=0 WHERE owner=? AND mode=? AND captured IS NULL AND created<?')
+  // Async video jobs have their own deadline and settlement.
+  db.prepare("UPDATE studio_holds SET captured=0 WHERE owner=? AND mode=? AND captured IS NULL AND created<? AND id NOT LIKE 'wan-%'")
     .run(owner,mode,Date.now()-15*60000)
   const row=db.prepare(`SELECT
     (SELECT coalesce(sum(cents-refunded),0)*10000 FROM studio_orders WHERE owner=? AND mode=? AND paid IS NOT NULL) AS funded,
@@ -75,7 +76,7 @@ export function walletSnapshot(db:DatabaseSync,owner:string,mode:WalletMode) {
 export function walletHistory(db:DatabaseSync,owner:string,mode:WalletMode) {
   return db.prepare(`SELECT paid AS created,'deposit' AS kind,(cents-refunded)*10000 AS amount FROM studio_orders
     WHERE owner=? AND mode=? AND paid IS NOT NULL
-    UNION ALL SELECT created,CASE WHEN captured IS NULL THEN 'hold' WHEN captured=0 THEN 'released' ELSE 'image' END,
+    UNION ALL SELECT created,CASE WHEN captured IS NULL THEN 'hold' WHEN captured=0 THEN 'released' WHEN id LIKE 'wan-%' THEN 'video' ELSE 'image' END,
       -coalesce(captured,reserved) FROM studio_holds WHERE owner=? AND mode=?
     ORDER BY created DESC LIMIT 20`).all(owner,mode,owner,mode)
 }

@@ -98,7 +98,7 @@ test('the strategy, comparable savings and the local 30-day history agree',async
   await expect(history).toContainText('Demo net savings')
   await expect(history.locator('strong')).toHaveText('$0.00')
   await history.locator('summary').click()
-  await expect(history).toContainText('Happy Wan')
+  await expect(history).toContainText('Horizon Demo')
   expect(await history.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
   await history.getByRole('button',{name:'Estimates'}).click()
   await expect(history).toContainText('No comparable previews')
@@ -116,7 +116,7 @@ test('the strategy, comparable savings and the local 30-day history agree',async
 
 test('a provider outage switches the active preview without resubmitting the request',async({page})=>{
   const now=Date.now()
-  const base={kind:'video',model:'Happy Wan',id:'wan',unit:'5 s · 1080p · 16:9',quality:1080,checked:now,expires:now+60000,balance:8}
+  const base={kind:'video',model:'Horizon Demo',id:'horizon-demo',unit:'5 s · 1080p · 16:9',quality:1080,checked:now,expires:now+60000,balance:8}
   let outage=false
   await page.route('**/api/auth/get-session*',route=>route.fulfill({json:{user:{id:'test-route'},session:{id:'routing'}}}))
   await page.route('**/api/account/providers?view=video',route=>route.fulfill({json:{options:[
@@ -153,7 +153,7 @@ test('a provider outage switches the active preview without resubmitting the req
 
 for(const [path,cheap,best] of [
   ['/image','Esquisse Bloom','Esquisse Bloom'],
-  ['/video','Seedance 2.5','Happy Wan'],
+  ['/video','Atlas Demo','Horizon Demo'],
   ['/audio','ElevenLabs Music v2','ElevenLabs Music v2'],
   ['/audio?mode=speech','ElevenLabs v3','ElevenLabs v3'],
   ['/models/playground','Claude Sonnet 5.5','Gemini 4 Neon'],
@@ -203,11 +203,11 @@ for(const [path,cheap,best] of [
     await expect(generate).toContainText('2 × 5 s')
     await generate.locator('.route-price').click()
     const preview=page.getByRole('dialog',{name:'Generation preview'})
-    await expect(preview).toContainText('Happy Wan')
+    await expect(preview).toContainText('Horizon Demo')
     await expect(preview).toContainText('$4.05')
     await preview.getByRole('button',{name:'Change providers'}).click()
     await expect(menu.getByRole('status')).toContainText('2 × 5 s')
-    await expect(menu.getByRole('status')).toContainText('Happy Wan')
+    await expect(menu.getByRole('status')).toContainText('Horizon Demo')
   } else await trigger.click()
   for(const external of (await menu.getByRole('checkbox').all()).slice(1))await external.uncheck()
   await expect(menu.getByRole('radio')).toHaveCount(0)
@@ -397,7 +397,7 @@ test('Audio Generate shows the selected provider and reference cost for '+mode+'
   expect(posts).toEqual([])
 })
 
-for(const width of [375,1060])test('Video Generate follows the selected providers for Happy Wan at '+width,async({page})=>{
+for(const width of [375,1060])test('Video Generate follows the selected providers for Horizon Demo at '+width,async({page})=>{
   const posts:string[]=[]
   page.on('request',req=>{if(req.method()==='POST')posts.push(req.url())})
   await page.setViewportSize({width,height:810})
@@ -437,7 +437,7 @@ for(const width of [375,1060])test('Video Generate follows the selected provider
   await expect(preview).toBeInViewport({ratio:1})
   await expect(preview.locator('.generation-glyph')).toBeVisible()
   await expect(preview).not.toContainText('12.5%')
-  for(const text of ['Happy Wan','WaveSpeed','Fastest','35 s','5 s · 1080p','Fees included','$2.1375','No charge'])
+  for(const text of ['Horizon Demo','WaveSpeed','Fastest','35 s','5 s · 1080p','Fees included','$2.1375','No charge'])
     await expect(preview).toContainText(text)
   await preview.getByRole('button',{name:'Change providers'}).click()
   await menu.getByRole('checkbox',{name:'WaveSpeed'}).uncheck()
@@ -593,7 +593,7 @@ test('Image keeps the provider subset across pinned, cheapest and fastest models
 })
 
 for(const [path,model] of [
-  ['/video','Seedance 2.5'],['/audio?mode=speech','ElevenLabs v3'],
+  ['/video','Atlas Demo'],['/audio?mode=speech','ElevenLabs v3'],
   ['/models/playground','Claude Sonnet 5.5'],['/agent','Claude Sonnet 5.5']
 ])test('Cheapest shortcut follows the model family on '+path,async({page})=>{
   await page.setViewportSize({width:390,height:844})

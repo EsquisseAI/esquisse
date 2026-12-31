@@ -119,7 +119,7 @@ test('template transfers connected prompt and media to Image Studio and Video St
   await page.goBack()
   await page.locator('.ce-video').getByText('Open studio').click()
   await expect(page.locator('#vc-prompt')).toHaveValue(/Soft window/)
-  await expect(page.locator('.vc-banner strong')).toHaveText('Seedance 2.5')
+  await expect(page.locator('.vc-banner strong')).toHaveText('Horizon Demo')
   await expect(page.locator('.vc-prompt').locator('..').locator('img[src^="blob:"]').first()).toBeVisible()
 })
 test('mobile import from the shared picker, save and reload',async({page})=>{

@@ -364,7 +364,7 @@ function Workspace({owner,initial,standalone}:{owner:string|null,initial?:Tool,s
     }}>
     <aside className="ve-left">
       {!standalone&&<VideoTabs active="edit" busy={busy}/>}
-      {!tool?<div className="ve-list"><ToolList open={open}/>{error&&<p role="alert">{error}</p>}</div>:
+      {!tool?<div className="ve-list"><ToolList open={id=>id==='edit'?router.push('/video?model=HappyWan&input=edit'):open(id)}/>{error&&<p role="alert">{error}</p>}</div>:
         <><div className="ve-settings" key={tool} inert={busy}>
           <Panel s={s} update={patch=>{warn('');update(prev=>({...prev,...patch}))}}
             clip={selected?current:undefined} meta={selected?meta:undefined} seek={seek}

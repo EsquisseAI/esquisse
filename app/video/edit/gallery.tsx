@@ -1,7 +1,7 @@
 import { Label } from '../../i18n'
 import {useEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react'
 import {libraryPreferences,type AssetState} from '../../assets/library-data'
-import {storeMedia} from '../../assets/media-store'
+import {removeStoredMedia,storeMedia} from '../../assets/media-store'
 import {matchesPeriod} from '../../image/gallery-date-filter'
 import {HistoryControls,type HistoryFilters,type HistoryLayout} from '../history-controls'
 import {VideoIcon} from '../video-media'
@@ -29,7 +29,7 @@ function videoLink(c:Clip){
   url.searchParams.set('clip',c.id)
   return url.href
 }
-export function useGallery(owner:string|null,clips:Clip[],busy:boolean,launch:(c:Clip,action:QuickAction|'reuse'|'regenerate')=>void,remove:(ids:string[])=>void){
+export function useGallery(owner:string|null,clips:Clip[],busy:boolean,launch:(c:Clip,action:QuickAction|'reuse'|'regenerate')=>void,remove:(ids:string[])=>void,history=false){
   const [prefs,setPrefs]=useState<ReturnType<typeof libraryPreferences>>()
   const [filters,filter]=useState<HistoryFilters>({})
   const [layout,view]=useState<HistoryLayout>('list')
@@ -52,18 +52,18 @@ export function useGallery(owner:string|null,clips:Clip[],busy:boolean,launch:(c
   useEffect(()=>{
     try{
       refresh()
-      const v=JSON.parse(localStorage.getItem(viewKey)??'{}')
+      const v=history?{}:JSON.parse(localStorage.getItem(viewKey)??'{}')
       if(['list','grid','masonry'].includes(v.layout))view(v.layout)
       if(Number.isInteger(v.size)&&v.size>=0&&v.size<=4)resize(v.size)
       if(Object.hasOwn(quickActions,v.quick))setQuick(v.quick)
     }catch{tell('Could not read gallery preferences.')}
     window.addEventListener('storage',refresh)
     return ()=>window.removeEventListener('storage',refresh)
-  },[owner])
+  },[owner,history])
   useEffect(()=>{
-    if(!prefs)return
+    if(!prefs||history)return
     try{localStorage.setItem(viewKey,JSON.stringify({layout,size,quick}))}catch{tell('Could not save your view.')}
-  },[layout,size,quick,prefs,viewKey])
+  },[layout,size,quick,prefs,viewKey,history])
   useEffect(()=>{
     if(!message)return
     const id=setTimeout(()=>{tell('');setUndo([])},6000)
@@ -130,7 +130,7 @@ export function useGallery(owner:string|null,clips:Clip[],busy:boolean,launch:(c
         update(ids,state=>({...state,downloaded:true}))
       })
       case 'folder':case 'delete':case 'publish':case 'open':case 'share':
-        document.querySelectorAll<HTMLVideoElement>('.ve-player video').forEach(v=>v.pause())
+        document.querySelectorAll<HTMLVideoElement>(history?'.gen-shot video':'.ve-player video').forEach(v=>v.pause())
         refresh();setFolder('');show({kind:action,items});return
       default:
         if(action!=='reuse'&&action!=='regenerate')setQuick(action)
@@ -176,7 +176,7 @@ export function useGallery(owner:string|null,clips:Clip[],busy:boolean,launch:(c
     </>}
     {task.kind==='share'&&<>
       <p><Label text="This link opens the clip in this browser and account. Share the file to send it to someone else."/></p>
-      <button onClick={()=>void perform(async()=>{await navigator.clipboard.writeText(videoLink(c));show(undefined);tell('Local link copied')})}><Label text="Copy local link"/></button>
+      <button onClick={()=>void perform(async()=>{await navigator.clipboard.writeText(history?new URL(c.url,location.href).href:videoLink(c));show(undefined);tell('Local link copied')})}><Label text="Copy local link"/></button>
       <button onClick={()=>{show(undefined);void run('copy',[c])}}><Label text="Copy prompt"/></button>
       <button onClick={()=>void perform(async()=>{
         const blob=await blobOf(c),files=[new File([blob],c.name,{type:blob.type})]
@@ -208,7 +208,17 @@ export function useGallery(owner:string|null,clips:Clip[],busy:boolean,launch:(c
       })}><Label text="Move to trash"/></button></>}
     </div>{notice}
   </Modal>:notice
-  return {actions,controls,selection,dialogs,clear,available,visible,layout,size,style:{
+  async function forgetVideo(id:string){
+    if(!owner)return
+    try{
+      await removeStoredMedia(owner,id)
+      localStorage.removeItem(libraryPreferences(owner).prefix+'item.'+id)
+      const portfolio=JSON.parse(localStorage.getItem(portfolioKey)??'{}')
+      if(portfolio.shots?.includes(id))localStorage.setItem(portfolioKey,JSON.stringify({...portfolio,shots:portfolio.shots.filter((key:string)=>key!==id)}))
+      refresh()
+    }catch{tell('Video deleted. Check this browser’s saved copy in My renders.')}
+  }
+  return {actions,controls,selection,dialogs,clear,available,visible,layout,size,run,states:prefs?.states,published,forgetVideo,pending,style:{
     '--card-width':['200px','260px','345px','480px','100vw'][size],
     '--list-width':['55%','75%','100%','100%','100%'][size],
     '--list-height':[42,60,82,88,100][size]+'dvh'

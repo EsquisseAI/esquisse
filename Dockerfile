@@ -8,6 +8,7 @@ RUN pnpm build
 
 FROM node:24-bookworm-slim
 WORKDIR /studio
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_MUSE_SUPPLIER=toapis ESQUISSE_DATA_DIR=/data
 COPY --from=build /studio/package.json ./
 COPY --from=build /studio/node_modules ./node_modules

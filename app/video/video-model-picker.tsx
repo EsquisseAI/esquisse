@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { SearchIcon } from '../studio-search'
 import { VideoIcon } from './video-media'
 import { ModelChoices, type ModelRouting } from '../studio-provider'
-import { videoModels, videoSeries, type VideoModel } from './video-models'
+import { happyWan, videoModels, videoSeries, type VideoModel } from './video-models'
 import { SeriesMark } from './series-mark'
 export { SeriesMark } from './series-mark'
 
@@ -18,7 +18,7 @@ export function VideoModelPicker({model,change,routing}: {model:VideoModel;chang
   const [open,setOpen] = useState(false)
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const results = words.length ? videoModels.filter(item => words.every(word => item.name.toLowerCase().includes(word))) :
-    videoModels.filter(item => item.seconds)
+    [happyWan,...videoModels.filter(item=>item!==happyWan)]
 
   function show() {
     const panel = dialog.current!
@@ -35,7 +35,7 @@ export function VideoModelPicker({model,change,routing}: {model:VideoModel;chang
     const highest = item.qualities[item.qualities.length-1]
     return <button type="button" className="vc-model-row" key={item.name} aria-pressed={!routing?.mode && model.name === item.name}
       onClick={() => {change(item);dialog.current?.close()}}>
-      <SeriesMark series={item.series}/><span><strong>{item.name}</strong><small>{highest} · {item.seconds ? item.seconds.join('–')+'s' : 'Video edit'}</small></span>
+      <SeriesMark series={item.series}/><span><strong>{item.name}</strong><small>{highest} · {item.seconds.join('–')+'s'}</small></span>
       {!routing?.mode && model.name === item.name && <b aria-hidden="true">✓</b>}
     </button>
   }
@@ -44,7 +44,7 @@ export function VideoModelPicker({model,change,routing}: {model:VideoModel;chang
       aria-label={'Model: '+(routing?.label??model.name)} onClick={show}>
       <span className="vc-banner" data-series={model.series}>
         <strong>{routing?.label??model.name}</strong>
-        <small>{routing?.mode?ui("Compare compatible video models"):model.seconds?'Video with sound · Up to '+model.seconds[1]+' seconds':ui("Edit a video using a prompt")}</small>
+        <small>{model===happyWan?ui('Video with sound · 2–45 s','Vidéo avec son · 2–45 s'):routing?.mode?ui("Compare compatible video models"):ui('Local draft','Brouillon local')+' · '+model.seconds.join('–')+'s'}</small>
       </span>
       <span className="vc-model-info"><SeriesMark series={model.series}/><span><small>{ui("Model")}</small><strong>{routing?.label??model.name}</strong></span><VideoIcon name="arrow"/></span>
     </button>

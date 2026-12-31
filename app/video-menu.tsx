@@ -13,7 +13,7 @@ const features = [
 // Keep one shortcut per series up front and expose every variant under More.
 const featured = videoModels.filter((model,index) =>
   videoModels.findIndex(item => item.series === model.series) === index)
-const models = [...featured,...videoModels.filter(model => !featured.includes(model))]
+const models = [...featured,...videoModels.filter(model => !featured.includes(model))].sort((a,b)=>Number(b.series==='Wan')-Number(a.series==='Wan'))
 
 function VideoColumn({title,limit,children}:{title:'Features'|'Models';limit:number;children:ReactNode[]}) {
   const ui=useCopy()

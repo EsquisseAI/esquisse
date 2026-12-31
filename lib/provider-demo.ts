@@ -41,14 +41,14 @@ export function demoOptions(example=false):RouteOption[] {
           unit:'1 image · '+size+'K · 1:1',price:sampleCost(model.id,size+'K')*(fal?1.5:1)/100,quality:size*1024,
           latencyMs:size*(fal?2800:3400)})
       }
-      options.push({...base,kind:'video',id:'seedance',model:'Seedance 2.5',unit:'5 s · 720p · 16:9',price:fal?1.7:1.62,quality:720},
-        {...base,kind:'video',id:'wan',model:'Happy Wan',unit:'5 s · 1080p · 16:9',price:fal?1.8:1.9,quality:1080})
+      options.push({...base,kind:'video',id:'atlas-demo',model:'Atlas Demo',unit:'5 s · 720p · 16:9',price:fal?1.7:1.62,quality:720},
+        {...base,kind:'video',id:'horizon-demo',model:'Horizon Demo',unit:'5 s · 1080p · 16:9',price:fal?1.8:1.9,quality:1080})
       if(fal) options.push({...base,kind:'audio',id:'eleven-v3',model:'ElevenLabs v3',unit:'1,000 characters',price:.1,quality:null})
     }
   }
   // Timings belong exclusively to these fixtures. No live latency is inferred.
   const timings:Record<string,[number,number]>={
-    seedance:[48000,38000],wan:[35000,42000]
+    'atlas-demo':[48000,38000],'horizon-demo':[35000,42000]
   }
   const single:Record<string,number>={'eleven-v3':1900,'claude-sonnet-5-5-max':3100,'gpt-6-2-astra-max':2100,'gemini-4-neon-xhigh':2400}
   for(const option of options)option.latencyMs??=timings[option.id]?.[option.provider==='fal'?1:0]??single[option.id]
