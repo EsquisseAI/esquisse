@@ -28,7 +28,7 @@ export const uid=()=>crypto.randomUUID()
 export const mediaUrl=(n:Card)=>n.art?'/studies/'+n.art+'.webp':''
 export const models={
   image:studioImageModels.map(m=>({name:m.name,id:m.id})),
-  video:videoModels.filter(m=>m.seconds).map(m=>({name:m.name,id:m.name}))
+  video:videoModels.map(m=>({name:m.name,id:m.name}))
 }
 export const templates=[
   {name:'Editorial portrait',art:'portrait',text:'Soft window light, a close-up portrait against a neutral backdrop. Slow push in.'},
@@ -40,7 +40,7 @@ export function card(kind:Kind,x:number,y:number,parent=''):Card{
     table:[410,236],voiceover:[330,218],voice:[330,244],translate:[350,304],assistant:[374,364],
     text:[270,90],heart:[110,110],shape:[180,140],ink:[100,100],comment:[235,104]})[kind]
   return {id:uid(),kind,x,y,w,h,parent,text:'',color:kind==='note'?'#ffdf83':kind==='heart'?'#ff769e':kind==='text'?'#ffffff':'#ab8afd',
-    model:kind==='image'?'demo':kind==='video'?'Seedance 2.5':undefined}
+    model:kind==='image'?'demo':kind==='video'?videoModels[0].name:undefined}
 }
 export function fresh(template?:typeof templates[number]):Board{
   const board:Board={id:uid(),title:template?.name??'Untitled',modified:Date.now(),nodes:[],edges:[],chat:[]}

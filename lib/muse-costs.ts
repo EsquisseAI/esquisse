@@ -1,6 +1,6 @@
 import type {DatabaseSync} from 'node:sqlite'
 
-// Each ToAPIs task produces at most one image. Its bill can outlive a failed
+// Each ToAPIs task fills at most one Studio slot. Its bill can outlive a failed
 // download, and the same quote may have both delivered and undelivered tasks.
 const initialized=new WeakSet<DatabaseSync>()
 export function initializeMuseCosts(db:DatabaseSync) {
@@ -32,6 +32,10 @@ export function museMeter(db:DatabaseSync,quoteId:string) {
       db.prepare('INSERT INTO muse_costs(quote_id,slot,status,usd_micros) VALUES (?,?,?,?)')
         .run(quoteId,slot,unsent?'unsent':'pending',unsent?0:null)
     },
+    unsent(slot:number){
+      db.prepare("UPDATE muse_costs SET status='unsent',usd_micros=0 WHERE quote_id=? AND slot=? AND task_id IS NULL AND status='pending'")
+        .run(quoteId,slot)
+    },
     record(slot:number,id:string,bill?:TaskBill) {
       const amount=usdMicros(bill?.cost_usd)
       const status=bill?.status==='refunded' && amount===0 ? 'refunded' :
@@ -57,6 +61,7 @@ export async function checkPendingBills(db:DatabaseSync) {
     const id=String(row.task_id)
     if(!/^[a-zA-Z0-9_-]+$/.test(id)) continue
     try {
+      if(String(row.quote_id).startsWith('wan-'))continue // Video uses its own task and key reconciliation.
       const response=await fetch('https://api.toapis.com/v1/images/generations/'+id,{
         method:'GET',headers:{Authorization:'Bearer '+key},redirect:'error',
         cache:'no-store',signal:AbortSignal.timeout(8_000)

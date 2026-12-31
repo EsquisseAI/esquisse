@@ -20,7 +20,7 @@ export function eraseStudioAccount(owner:string){
       UNION ALL SELECT 1 FROM flux_attempts WHERE id IN (${owned})
       UNION ALL SELECT 1 FROM muse_costs WHERE quote_id IN (${owned})`)
       .get(owner,owner,owner,owner,owner,owner,owner)
-    if(blocked || ['creator_packs','forum_messages','forum_communities'].some(table=>
+    if(blocked || ['wan_jobs','creator_packs','forum_messages','forum_communities'].some(table=>
       exists(table)&&sql.prepare('SELECT 1 FROM '+table+' WHERE owner=?').get(owner))){
       sql.exec('ROLLBACK')
       return false

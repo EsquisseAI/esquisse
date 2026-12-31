@@ -10,8 +10,7 @@ export type Entry = {id:string; name:string; category:Category; provider:string;
 
 const artwork = ['portrait', 'wave', 'chrome', 'concrete', 'iris', 'coupe']
 const studyArt = (name:string) => '/studies/' + name + '.webp'
-const seriesArt = {Seedance:'wave', MAGI:'coupe', Kling:'concrete', 'Gemini Omni Flash':'iris', Wan:'chrome'}
-const seriesProvider = {Seedance:'ByteDance', MAGI:'Sand AI', Kling:'Kling', 'Gemini Omni Flash':'Google', Wan:'Alibaba'}
+const seriesArt = {Horizon:'wave', Atlas:'chrome', Nova:'coupe',Wan:'portrait'}
 export const providerMarks: Record<string,string> = {
   ...Object.fromEntries(catalogModels.map(model=>[model.provider,'/model-creators/'+model.icon])),
   ByteDance:'/model-creators/bytedance.svg',
@@ -20,26 +19,17 @@ export const providerMarks: Record<string,string> = {
   Rendergrid:'/competitors/rendergrid.io.png', fal:'/competitors/fal.ai.png',
 }
 
-const featuredDescriptions:Record<string,string> = {
-  'Seedance 2.5':'Plan a 4–30 second shot with visual references up to 4K.',
-  'Wan 3.0 Prime':'Direct camera moves for a 2–30 second shot up to 1080p.',
-  'MAGI-2':'Frame a 4–30 second clip in 720p or 1080p across six aspect ratios.',
-  'Kling 4.0':'Set the first and last frames of a 3–30 second video.',
-}
-
 export const entries: Entry[] = [
   ...models.map((model,i) => ({
-    ...model, category:mediaNames[model.medium], description:featuredDescriptions[model.id] ?? model.description,
+    ...model, category:mediaNames[model.medium], description:model.description,
     art:model.art,
     supplierCents:undefined,
     rate:model.price.includes('$') ? 'Supplier · ' + model.price + ' / ' + model.unit : model.price,
   })),
   ...videoModels.map(model => ({
-    id:model.name, name:model.name, category:'Video' as const, provider:seriesProvider[model.series],
-    description:featuredDescriptions[model.name] ?? (model.seconds
-      ? 'Compose a ' + model.seconds.join('–') + ' second shot in ' + model.qualities.join(' / ') + '.'
-      : 'Prepare a video edit using the source clip and a prompt.'),
-    art:studyArt(seriesArt[model.series]), href:'/video?model=' + encodeURIComponent(model.name), rate:'Local draft',
+    id:model.name, name:model.name, category:'Video' as const, provider:'Esquisse',
+    description:(model.series==='Wan'?'Studio · ':'Local demo · ') + model.seconds.join('–') + ' seconds · ' + model.qualities.join(' / '),
+    art:studyArt(seriesArt[model.series]), href:'/video?model=' + encodeURIComponent(model.name), rate:model.series==='Wan'?'See Studio price':'Local draft',
   })),
   ...imageFeatures.map((tool,i) => ({
     id:tool.id, name:tool.name, category:'Workflow' as const, provider:'Esquisse',

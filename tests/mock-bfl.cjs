@@ -8,6 +8,32 @@ const stancer = new Map()
 if(process.env.ESQUISSE_TEST_WALLET==='stripe')require('./mock-stripe.cjs')
 global.fetch = async function mockProvider(input, init) {
   const url = new URL(input.url || input)
+  if(process.env.ESQUISSE_TEST_WALLET==='wan'&&['api.toapis.com','files.toapis.com'].includes(url.hostname)){
+    const auth=new Headers(init.headers).get('authorization')
+    if(url.hostname==='files.toapis.com'){
+      if(auth||url.pathname!=='/fixture.mp4')throw Error('Unexpected file request')
+      return new Response(require('node:fs').readFileSync('public/media/coupe.mp4'))
+    }
+    if(auth!=='Bearer mock-free-trial')throw Error('Unexpected credentials')
+    if(url.pathname.startsWith('/v1/uploads/')&&init.body.get('file')?.size)
+      return Response.json({data:{url:'https://files.toapis.com/'+randomUUID()}})
+    if(url.pathname==='/v1/videos/generations'&&init.method==='POST'){
+      const body=JSON.parse(init.body)
+      if(body.model!=='happywan')throw Error('Unexpected model')
+      appendFileSync(path.join(process.env.ESQUISSE_DATA_DIR,'wan.jsonl'),JSON.stringify(body)+'\n')
+      if(body.prompt==='Rejected')return Response.json({},{status:422})
+      const id=randomUUID()
+      requests.set(id,body)
+      return Response.json({id,status:'queued'})
+    }
+    const id=url.pathname.split('/').pop()
+    const body=requests.get(id)
+    if(!body)throw Error('Unknown video')
+    if(body.prompt==='Failed')return Response.json({id,status:'failed',billing:{status:'refunded',cost_usd:'0'}})
+    return Response.json({id,status:'completed',result:{data:[{url:'https://files.toapis.com/fixture.mp4'}]},
+      billing:{status:'settled',cost_usd:body.reference_task_type==='edit'?'0.640000':
+        body.resolution==='480p'&&body.duration===2&&body.image_with_roles?.length?'0.080000':'0.400000'}})
+  }
   if(url.hostname==='api.resend.com'){
     const body=JSON.parse(init.body)
     if(new Headers(init.headers).get('authorization')!=='Bearer local-mail-fixture' ||

@@ -1,12 +1,13 @@
 import type { VideoModel } from './video-models'
 
+const paths = {
+  Wan:'M2 6l4.8 12L12 6l5.2 12L22 6M6 4l1.5 4M16.5 8 18 4',
+  Horizon:'M2 15h20M5 12a7 7 0 0 1 14 0M6 19h12',
+  Atlas:'M3 19 10 5l3 6 2-4 6 12H3Z M9 19l4-8',
+  Nova:'M12 2c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10Z',
+}
 export function SeriesMark({series}: {series:VideoModel['series']}) {
-  const creator = series === 'Seedance' ? 'bytedance' : series === 'Gemini Omni Flash' ? 'google' : null
-  const paths = {MAGI:'M6 4h12v4l-5 4 5 4v4H6v-4l5-4-5-4z',
-    Kling:'m6 11 5-5a4 4 0 0 1 6 6l-5 5 M18 13l-5 5a4 4 0 0 1-6-6l5-5',
-    Wan:'m2 8 4 9 4-9 4 9 6-12'}
-  return <span className="vc-series-mark" aria-hidden="true">{creator ?
-    <i style={{maskImage:'url(/model-creators/'+creator+'.svg)'}}/> :
+  return <span className="vc-series-mark" aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
-      <path d={paths[series as keyof typeof paths]}/></svg>}</span>
+      <path d={paths[series]}/></svg></span>
 }

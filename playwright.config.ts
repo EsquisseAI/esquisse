@@ -9,7 +9,7 @@ if (existsSync('.env.local'))
   process.env.NEXT_PUBLIC_MUSE_SUPPLIER ??= parseEnv(readFileSync('.env.local','utf8')).NEXT_PUBLIC_MUSE_SUPPLIER ?? 'meta'
 const port = Number(process.env.ESQUISSE_TEST_PORT || 3489)
 const baseURL = 'http://127.0.0.1:' + port
-const stripeTrial = process.env.ESQUISSE_TEST_WALLET==='stripe'
+const stripeTrial = ['stripe','wan'].includes(process.env.ESQUISSE_TEST_WALLET??'')
 // Workers inherit this path, so they can check how many submissions reached the stub.
 process.env.ESQUISSE_TEST_CALLS ||= path.join(mkdtempSync(path.join(tmpdir(), 'esquisse-calls-')), 'calls.jsonl')
 process.env.ESQUISSE_TEST_DATA_DIR ||= mkdtempSync(path.join(tmpdir(), 'esquisse-test-'))
@@ -31,6 +31,7 @@ export default defineConfig({
       BFL_API_KEY: 'test-only',
       META_MODEL_API_KEY: 'test-only',
       TOAPIS_API_KEY: 'test-only',
+      ESQUISSE_TRIAL_TOPUP_CREDITS:process.env.ESQUISSE_TEST_WALLET==='wan'?'1000':'',
       ESQUISSE_MUSE_TRIAL_EMAIL:stripeTrial?'trial@example.test':'',
       ESQUISSE_MUSE_TRIAL_KEY:stripeTrial?'mock-free-trial':'',
       ESQUISSE_MUSE_PILOT_USER_ID: 'muse-test-pilot',

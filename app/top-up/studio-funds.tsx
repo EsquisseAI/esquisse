@@ -6,7 +6,7 @@ import {money} from '../../lib/types'
 import {musePath,readMuseDraft} from '../image/muse-draft'
 
 type State={mode:'local'|'test'|'live'|null;provider:'stripe'|'stancer'|'local';pending:string[];pilot?:boolean;available:number;held:number;prices:number[];
-  history:{kind:'deposit'|'hold'|'image'|'released';created:number;amount:number}[]}
+  history:{kind:'deposit'|'hold'|'image'|'video'|'released';created:number;amount:number}[]}
 const usd=(n:number)=>money(n/10000,'USD')
 async function wallet(body?:object){
   const res=await fetch('/api/account/wallet',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'})
@@ -89,7 +89,7 @@ export function StudioFunds({userId,children}:{userId?:string;children:ReactNode
     }catch{setError(true)}
     finally{setBusy(false)}
   }
-  const labels={deposit:t('Top up','Recharge'),hold:t('Reserved','Réservé'),image:'Muse Image 2.0',released:t('Released','Réservation annulée')}
+  const labels={deposit:t('Top up','Recharge'),hold:t('Reserved','Réservé'),image:'Muse Image 2.0',video:'HappyWan',released:t('Released','Réservation annulée')}
   return <main className="tu-page upgrade-page">
     <header className="tu-hero">
       <small>{mode==='live'?t('Studio balance','Solde Studio'):t('Test balance','Solde de test')} · USD</small>

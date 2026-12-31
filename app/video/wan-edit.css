@@ -1,0 +1,68 @@
+.we-box { background:var(--vc-card);padding:5px;border-radius:15px;min-height:144px }
+.we-box[data-over=true] { outline:2px solid var(--lavender);outline-offset:-2px }
+.we-box label { position:relative;cursor:pointer }
+.we-box input { position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0;z-index:1 }
+.we-empty { display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;min-height:134px;border:1px dashed #ffffff22;border-radius:11px;padding:8px;transition:background .16s,border-color .16s }
+.we-empty:hover,.we-box label:focus-within { border-color:var(--lavender);background:#bb93ff0b }
+.we-empty span { display:flex;gap:8px;margin-bottom:4px }
+.we-empty i { display:grid;place-items:center;width:32px;height:32px;border-radius:100%;color:#e8e7ed;background:linear-gradient(#3a393e,#242327);box-shadow:inset 0 1px 5px #ffffff38,inset 0 0 0 1px #ffffff12 }
+.we-empty strong { font-size:14px;font-weight:600;letter-spacing:-.02em }
+.we-empty small { color:var(--muted);font-size:12px;line-height:1.35 }
+.we-source .vc-source-video { position:relative;min-height:134px;display:grid;place-items:center;grid-template-columns:1fr;grid-template-rows:1fr;isolation:isolate }
+.we-source .vc-source-video .we-card { position:relative;width:min(78%,202px);height:112px;transform:rotate(-4deg);border-radius:11px;overflow:hidden;border:1px solid #ffffff95;box-shadow:0 6px 12px #0004;transition:transform .18s }
+.we-source .vc-source-video .we-card video { width:100%;height:100%;object-fit:cover;position:absolute;inset:0;pointer-events:none }
+.we-source .we-card small { position:absolute;bottom:5px;right:5px;font-size:11px;padding:3px 6px;border-radius:5px;background:#111b;color:white;backdrop-filter:blur(8px) }
+.we-source .vc-source-video:hover .we-card,.we-source .vc-source-video:focus-within .we-card { transform:none }
+.we-source .vc-source-video>span { position:absolute;left:4px;bottom:4px;padding:4px 7px;border-radius:6px;max-width:65%;font-size:11px;background:#111c;color:white }
+.we-actions { display:flex;position:absolute;top:3px;right:3px;gap:4px }
+.we-actions label,.we-source .we-actions button { display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#15151ad9;color:white;backdrop-filter:blur(6px) }
+.we-actions :is(label,button):hover { color:var(--lavender) }
+@media(hover:hover) and (pointer:fine){
+  .we-source .vc-source-video:not(:hover,:focus-within) :is(.we-actions,span) { opacity:0 }
+}
+.we-refs[data-filled=true] { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-height:0;max-height:179px;overflow:auto;scrollbar-width:thin;padding:9px }
+.we-refs[data-filled=true] .we-empty,.we-ref { min-height:0;height:76px;position:relative;border-radius:10px;overflow:hidden }
+.we-ref button:first-child { width:100%;height:100%;display:grid;place-items:center;background:#111217 }
+.we-ref :is(img,video) { object-fit:cover;position:absolute;inset:0;width:100%;height:100%;pointer-events:none }
+.we-refs[data-extend=true] .we-empty small { max-width:225px }
+.we-ref small,.we-ref button:last-child { position:absolute;color:white;background:#101014ba;backdrop-filter:blur(7px);border-radius:6px }
+.we-ref small { bottom:4px;left:4px;padding:3px 5px;font-size:10px }
+.we-ref button:last-child { display:grid;place-items:center;top:3px;right:3px;width:22px;height:22px;border-radius:50% }
+.we-ref button:last-child svg { width:14px }
+.we-prompt { position:relative }
+.we-prompt .we-at { position:absolute;top:5px;right:7px;font-size:15px;background:none;color:var(--lavender) }
+.we-prompt .we-at:disabled { color:var(--muted);opacity:.5 }
+.we-mentions { position:absolute;z-index:5;bottom:calc(100% + 5px);left:0;right:0;max-height:185px;overflow:auto;scrollbar-width:thin;padding:5px;background:#222227;color:#fafafa;border:1px solid #ffffff20;border-radius:12px;box-shadow:0 8px 26px #0006 }
+.we-mentions button { display:flex;width:100%;justify-content:start;padding:5px 7px;gap:8px;white-space:nowrap;color:inherit;background:none;font-size:12px }
+.we-mentions :is(video,img,svg) { flex-shrink:0;width:30px;height:30px;object-fit:cover;border-radius:5px }
+.we-mentions small { text-overflow:ellipsis;overflow:hidden;font-size:11px;color:var(--muted) }
+.we-mentions button:hover,.we-mentions button[data-active=true] { color:var(--lavender);background:#bf90ff16 }
+.wan-tools[data-edit=true] { grid-template-columns:repeat(2,1fr) }
+.wan-tools[data-extend=true] { grid-template-columns:1fr 1.15fr 1fr }
+.wan-tools:is([data-edit=true],[data-extend=true]) .wan-sound[aria-pressed=true] { color:var(--lavender) }
+.wan-settings .wan-fast { display:flex;width:100%;justify-content:space-between;padding:0 10px;color:var(--muted);font-weight:500;gap:8px }
+.wan-fast small { font-size:10px;white-space:normal;text-align:right;margin-left:auto }
+.wan-fast i { display:flex;align-items:center;flex:none;width:29px;height:16px;border-radius:14px;padding:2px;background:#62616b }
+.wan-fast i:before { content:'';background:white;width:12px;height:12px;border-radius:50%;transition:transform .16s }
+.wan-fast[aria-checked=true] { color:var(--vc-pearl) }
+.wan-fast[aria-checked=true] i { background:var(--lavender) }
+.wan-fast[aria-checked=true] i:before { transform:translateX(13px) }
+@media(min-width:761px) and (max-height:900px){
+  .we-box { min-height:117px }
+  .we-empty,.we-source .vc-source-video { min-height:107px }
+  .we-source .vc-source-video .we-card { width:162px;height:92px }
+}
+@media(min-width:761px) and (max-height:1140px) {
+  .vc-scroll:has(.we-source) .vc-banner { display:none }
+  .vc-sidebar:has(.we-source) .we-prompt textarea { min-height:72px }
+}
+@media(min-width:761px) and (max-height:850px) {
+  .vc-scroll:has(.we-source) { gap:6px }
+  .we-box { min-height:94px }
+  .we-empty,.we-source .vc-source-video { min-height:84px;gap:4px;padding-block:4px }
+  .we-empty span { margin:0 }
+  .we-empty i { width:26px;height:26px }
+  .we-source .vc-source-video .we-card { width:132px;height:74px }
+  .vc-sidebar:has(.we-source) .we-prompt textarea { min-height:48px }
+  .vc-sidebar:has(.we-source) .wan-settings button { min-height:31px }
+}

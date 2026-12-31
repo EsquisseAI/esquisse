@@ -23,6 +23,17 @@ export async function storeMedia(owner:string | null, files:StoredMedia[]) {
     })
   } finally { db.close() }
 }
+export async function removeStoredMedia(owner:string,id:string){
+  const db=await mediaDb(owner)
+  try{
+    await new Promise<void>((resolve,reject)=>{
+      const tx=db.transaction('files','readwrite')
+      tx.oncomplete=()=>resolve()
+      tx.onabort=()=>reject(tx.error)
+      tx.objectStore('files').delete(id)
+    })
+  }finally{db.close()}
+}
 export async function storedMedia(owner:string | null):Promise<StoredMedia[]> {
   const db = await mediaDb(owner)
   try {

@@ -1,4 +1,5 @@
 import { managedFee } from './usage-pricing'
+import {wanRates,type WanQuality} from './happywan'
 import { models } from './catalog'
 import { catalogModels } from './language-models'
 import { modelIds, speechModels, type SpeechModel } from './speech-catalog'
@@ -106,7 +107,16 @@ export function comparisonRows(channel:Channel, apiFee:number, market:ImageMarke
     const sizes:Record<string,string[]> = videoResolutions
     for (const size of sizes[model.name] ?? model.qualities) {
       const duration = model.name.endsWith(' Edit') ? '5 s source → 5 s output' : '5 s'
-      const unit = duration+' · '+size+' · 16:9'+(model.name==='Seedance 2.5'?' · native audio':'')
+      const unit = duration+' · '+size+' · 16:9'
+      if(model.series==='Wan'){
+        if(channel==='studio'){
+          const cents=wanRates[size as WanQuality]*5
+          rows.push({id:model.name+'-'+size,category:'video',name:model.name,mark:{series:model.series},unit,variant:size,
+            href:'/video?model=HappyWan',suppliers:[{name:'ToAPIs',cents,source:'https://toapis.com/model-guide/happywan'}],
+            fee:managedFee(cents),offers:[],note:'Text to video. Input video seconds cost the same as output seconds.'})
+        }
+        continue
+      }
       rows.push({id:model.name+'-'+size,category:'video',name:model.name,mark:{series:model.series},unit,variant:size,
         href:'/video',suppliers:[],fee:null,offers:panelOffers(market,model.name,size,channel,Date.now(),'video')})
     }
